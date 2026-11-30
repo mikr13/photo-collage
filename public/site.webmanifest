@@ -1,6 +1,11 @@
 {
     "name": "Photo Collage",
     "short_name": "Collage",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "description": "Create photo collages privately, on your device.",
+    "lang": "en",
     "icons": [
         {
             "src": "/android-chrome-192x192.png",
@@ -13,7 +18,7 @@
             "type": "image/png"
         }
     ],
-    "theme_color": "#1E1B4B",
-    "background_color": "#1E1B4B",
+    "theme_color": "#f7f8fb",
+    "background_color": "#f7f8fb",
     "display": "standalone"
 }

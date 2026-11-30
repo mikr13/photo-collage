@@ -75,7 +75,7 @@ export default function PhotoSelection({
                 </div>
             )}
 
-            <header inert={isProcessing ? true : undefined} className="border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+            <header inert={isProcessing ? true : undefined} className="selection-safe-top border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
                 <div className="app-bar mx-auto flex w-full max-w-5xl items-center">
                     <button onClick={onBack} aria-label="Back to home" className="-ml-2 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
                         <ChevronLeft className="h-5 w-5" />

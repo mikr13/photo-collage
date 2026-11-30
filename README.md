@@ -30,6 +30,12 @@ Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 2–9 photos in
 - **Style controls** — background color, photo gap, corner radius, and outer padding.
 - **Canvas export** — high-resolution JPEG output that matches the editor preview, via the native share sheet or download.
 
+## Install on iPhone or iPad
+
+Open [photo-collage.mikr13.com](https://photo-collage.mikr13.com) in Safari, tap **Share** (sometimes inside the **More (…)** menu), then **Add to Home Screen**. Keep **Open as Web App** enabled if shown and tap **Add**. The Install button in the app's home screen also shows these steps.
+
+Launch once while online to prepare the app for offline use. The installed app opens in its own window. Photos remain in memory for the current session; closing or reloading the app clears them.
+
 ## Tech Stack
 
 | Layer | Technology |

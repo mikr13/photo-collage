@@ -6,6 +6,7 @@ import { ArrowRight, Images, ShieldCheck, Sparkles, WifiOff } from 'lucide-react
 import type { WorkflowConfig } from '@/utils/workflows';
 import { APP_NAME } from '@/utils/brand';
 import ThemeToggle from '@/components/ThemeToggle';
+import InstallPrompt from '@/components/InstallPrompt';
 
 interface HomePageProps {
     onSelectPhotos: () => void;
@@ -23,13 +24,14 @@ export default function HomePage({ onSelectPhotos, workflow }: HomePageProps) {
         <main className="relative min-h-dvh overflow-hidden bg-[#f7f8fb] text-slate-950 transition-colors dark:bg-slate-950 dark:text-slate-50">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.10),transparent_42%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.18),transparent_42%)]" />
 
-            <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 py-5 sm:px-8 sm:py-7">
+            <div className="home-safe-area relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 py-5 sm:px-8 sm:py-7">
                 <header className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100">
                         <Image src="/icon-rounded.svg" alt="" width={32} height={32} priority />
                         {APP_NAME}
                     </div>
                     <div className="flex items-center gap-1.5">
+                        <InstallPrompt />
                         <ThemeToggle />
                         <Link
                             href="/privacy"

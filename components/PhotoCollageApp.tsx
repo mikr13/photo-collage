@@ -5,7 +5,6 @@ import imageCompression from 'browser-image-compression';
 import HomePage from '@/components/HomePage';
 import PhotoSelection from '@/components/PhotoSelection';
 import CollageEditor from '@/components/CollageEditor';
-import InstallPrompt from '@/components/InstallPrompt';
 import { TEMPLATES, CollageTemplate, getDefaultTemplate, getTemplatesForPhotoCount } from '@/utils/templates';
 import { saveCollage, DEFAULT_EXPORT_OPTIONS, DEFAULT_COMPARISON_LABELS, type ExportOptions, type ComparisonLabels } from '@/utils/collageGenerator';
 import { PhotoEdits, DEFAULT_EDITS, CollageStyle, DEFAULT_STYLE } from '@/utils/photoEdits';
@@ -476,7 +475,6 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
         />
       )}
 
-      <InstallPrompt enabled={phase !== 'editor'} />
       </div>
 
       {showExportFeedback && (

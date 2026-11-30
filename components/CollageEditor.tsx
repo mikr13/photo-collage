@@ -208,7 +208,7 @@ export default function CollageEditor({
     return (
         <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-slate-100 text-slate-950 transition-colors dark:bg-slate-950 dark:text-white"
             onKeyDown={(event) => { if (event.key === 'Escape' && backgroundSelected) { setBackgroundSelected(false); event.stopPropagation(); } }}>
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/90">
+            <header className="app-safe-top flex shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/90">
                 <button
                     onClick={onCancel}
                     className="-ml-1 flex min-h-10 items-center gap-2 rounded-full px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"

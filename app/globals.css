@@ -58,6 +58,25 @@ input {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+.app-safe-top {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+.selection-safe-top { padding-top: env(safe-area-inset-top, 0px); }
+.home-safe-area {
+  padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+}
+.install-dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.install-step { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 600; }
+.dark .install-step { background: #1e293b; color: #93c5fd; }
+@media (min-width: 640px) {
+  .home-safe-area { padding-top: calc(1.75rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px)); padding-inline: max(2rem, env(safe-area-inset-left, 0px)) max(2rem, env(safe-area-inset-right, 0px)); }
+}
+
 @media (min-width: 640px) {
   .app-bar {
     padding-inline: 1.5rem;
