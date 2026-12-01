@@ -62,10 +62,12 @@ export class LocalDraftStore {
 
   static open(): Promise<LocalDraftStore> {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open('photo-collage-local', 1);
+      // Bump the database version to retire connections from the initial
+      // autosave release; those clients must not write during restoration.
+      const request = indexedDB.open('photo-collage-local', 2);
       request.onupgradeneeded = () => {
-        request.result.createObjectStore('draft');
-        request.result.createObjectStore('assets', { keyPath: 'id' });
+        if (!request.result.objectStoreNames.contains('draft')) request.result.createObjectStore('draft');
+        if (!request.result.objectStoreNames.contains('assets')) request.result.createObjectStore('assets', { keyPath: 'id' });
       };
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error('Local storage is busy in another window.'));
