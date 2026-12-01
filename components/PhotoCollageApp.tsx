@@ -8,7 +8,10 @@ import CollageEditor from '@/components/CollageEditor';
 import { TEMPLATES, CollageTemplate, getDefaultTemplate, getTemplatesForPhotoCount } from '@/utils/templates';
 import { saveCollage, DEFAULT_EXPORT_OPTIONS, DEFAULT_COMPARISON_LABELS, type ExportOptions, type ComparisonLabels } from '@/utils/collageGenerator';
 import { PhotoEdits, DEFAULT_EDITS, CollageStyle, DEFAULT_STYLE } from '@/utils/photoEdits';
-import { DEFAULT_WORKFLOW, type WorkflowConfig } from '@/utils/workflows';
+import { DEFAULT_WORKFLOW, getWorkflowConfig, type WorkflowConfig } from '@/utils/workflows';
+import { useLocalDraft } from '@/hooks/useLocalDraft';
+import type { DraftState } from '@/utils/localDraft';
+import DraftStatus from '@/components/DraftStatus';
 import { trackProductEvent } from '@/utils/analytics';
 import { APP_NAME } from '@/utils/brand';
 
@@ -38,7 +41,8 @@ interface PhotoCollageAppProps {
   workflow?: WorkflowConfig;
 }
 
-export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCollageAppProps) {
+export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WORKFLOW }: PhotoCollageAppProps) {
+  const [workflow, setWorkflow] = useState(initialWorkflow);
   const maxPhotos = workflow.photoCount ?? MAX_PHOTOS;
   const [phase, setPhase] = useState<AppPhase>('home');
 
@@ -80,6 +84,27 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
   const feedbackDialogRef = useRef<HTMLElement>(null);
   const firstFeedbackButtonRef = useRef<HTMLButtonElement>(null);
   const feedbackReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  const restoreDraft = useCallback((draft: DraftState) => {
+    setWorkflow(getWorkflowConfig(draft.workflowSlug));
+    setPhotos(draft.photos);
+    photosRef.current = draft.photos;
+    setSelectedTemplate(TEMPLATES.find((template) => template.id === draft.templateId)!);
+    setPhotoAssignments(draft.assignments);
+    setSlotEdits(draft.edits);
+    setSelectedSlot(draft.selectedSlot);
+    setCollageStyle(draft.style);
+    setOutputAspectRatio(draft.aspectRatio);
+    setExportOptions(draft.exportOptions);
+    setComparisonLabels(draft.labels);
+    setPhase(draft.phase);
+  }, []);
+  const draftState = useMemo<DraftState>(() => ({
+    phase, workflowSlug: workflow.slug, photos, templateId: selectedTemplate.id,
+    assignments: photoAssignments, edits: slotEdits, selectedSlot, style: collageStyle,
+    aspectRatio: outputAspectRatio, exportOptions, labels: comparisonLabels,
+  }), [phase, workflow.slug, photos, selectedTemplate.id, photoAssignments, slotEdits, selectedSlot, collageStyle, outputAspectRatio, exportOptions, comparisonLabels]);
+  const autosave = useLocalDraft(draftState, restoreDraft);
 
   useEffect(() => {
     photosRef.current = photos;
@@ -177,6 +202,7 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
         newPhotos.slice(capacity).forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
         return [...prev, ...accepted];
       });
+      if (newPhotos.length) { setPhotoAssignments(new Map()); setSlotEdits(new Map()); setSelectedSlot(null); }
       trackProductEvent('photos_prepared', {
         count: Math.min(newPhotos.length, Math.max(0, maxPhotos - photos.length)),
         workflow: workflow.slug || 'home',
@@ -195,6 +221,9 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
   }, [processFiles]);
 
   const handleRemovePhoto = useCallback((index: number) => {
+    setPhotoAssignments(new Map());
+    setSlotEdits(new Map());
+    setSelectedSlot(null);
     setPhotos((prev) => {
       const photo = prev[index];
       if (photo) {
@@ -209,6 +238,11 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
   const handleGroupIt = useCallback(() => {
     if (photos.length < 2) return;
 
+    if (selectedTemplate.slots.length === photos.length && photoAssignments.size === photos.length) {
+      setPhase('editor');
+      return;
+    }
+
     const configuredTemplate = workflow.templateId
       ? TEMPLATES.find((candidate) => candidate.id === workflow.templateId && candidate.slots.length === photos.length)
       : null;
@@ -216,10 +250,6 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
     setSelectedTemplate(template);
     setPhotoAssignments(initAssignments(template, photos.length));
     setSlotEdits(initEdits(template, workflow.defaultFitMode));
-    setCollageStyle(DEFAULT_STYLE);
-    setOutputAspectRatio(workflow.outputAspectRatio);
-    setExportOptions(DEFAULT_EXPORT_OPTIONS);
-    setComparisonLabels({ ...DEFAULT_COMPARISON_LABELS, enabled: workflow.comparisonLabels });
     setSelectedSlot(null);
     setPhase('editor');
     trackProductEvent('editor_opened', {
@@ -227,7 +257,7 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
       workflow: workflow.slug || 'home',
       fit: workflow.defaultFitMode,
     });
-  }, [photos.length, workflow]);
+  }, [photos.length, workflow, selectedTemplate, photoAssignments]);
 
   const handleTemplateSelect = useCallback((template: CollageTemplate) => {
     setSelectedTemplate(template);
@@ -363,15 +393,25 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
   }, []);
 
   const handleBackToHome = useCallback(() => {
+    setPhase('home');
+  }, []);
+
+  const handleDeleteDraft = useCallback(() => {
+    if (!window.confirm('Delete this saved collage and its photos from this device? This cannot be undone.')) return;
     photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     photosRef.current = [];
     setPhotos([]);
     setPhotoAssignments(new Map());
     setSlotEdits(new Map());
+    setCollageStyle(DEFAULT_STYLE);
+    setSelectedTemplate(TEMPLATES[0]);
+    setOutputAspectRatio(workflow.outputAspectRatio);
+    setExportOptions(DEFAULT_EXPORT_OPTIONS);
+    setComparisonLabels({ ...DEFAULT_COMPARISON_LABELS, enabled: workflow.comparisonLabels });
     setSelectedSlot(null);
     setShowExportFeedback(false);
     setPhase('home');
-  }, [photos]);
+  }, [photos, workflow]);
 
   const handleCloseExportFeedback = useCallback(() => {
     setShowExportFeedback(false);
@@ -413,6 +453,11 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
 
   // ===== RENDER =====
 
+  if (!autosave.ready) return <main className="grid min-h-dvh place-items-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400" role="status">Opening your local collage…</main>;
+
+  const draftControls = <DraftStatus saving={autosave.saving} error={autosave.error} blocked={autosave.blocked}
+    hasPhotos={photos.length > 0} onRetry={autosave.retry} onDelete={handleDeleteDraft} />;
+
   return (
     <>
       <div
@@ -429,7 +474,8 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
       />
 
       {phase === 'home' && (
-        <HomePage onSelectPhotos={handleSelectPhotos} workflow={workflow} />
+        <HomePage onSelectPhotos={handleSelectPhotos} workflow={workflow} draftControls={draftControls}
+          onResume={photos.length ? () => setPhase(photoAssignments.size === photos.length && photos.length >= 2 ? 'editor' : 'selection') : undefined} />
       )}
 
       {phase === 'selection' && (
@@ -444,6 +490,7 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
           isProcessing={isProcessing}
           processingProgress={processingProgress}
           importNotice={importNotice}
+          draftControls={draftControls}
         />
       )}
 
@@ -460,6 +507,7 @@ export default function PhotoCollageApp({ workflow = DEFAULT_WORKFLOW }: PhotoCo
           exportOptions={exportOptions}
           comparisonLabels={comparisonLabels}
           isSaving={isSaving}
+          draftControls={draftControls}
           onTemplateSelect={handleTemplateSelect}
           onSlotClick={handleSlotClick}
           onSwapSlots={handleSwapSlots}

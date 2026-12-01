@@ -264,7 +264,8 @@ export interface CollageStyle {
     backgroundImage?: { photo: PhotoData; edits: PhotoEdits };
     background: string;   // hex color for canvas background
     gap: number;          // 0 .. 24 (px in editor; scaled for export)
-    cornerRadius: number; // 0 .. 32 (px in editor; scaled for export)
+    cornerRadius: number; // inner photo corners, 0 .. 32
+    outerCornerRadius: number; // outer collage corners, 0 .. 64
     padding: number;      // 0 .. 40 (px outer padding in editor; scaled for export)
 }
 
@@ -272,6 +273,7 @@ export const DEFAULT_STYLE: CollageStyle = {
     background: '#ffffff',
     gap: 6,
     cornerRadius: 4,
+    outerCornerRadius: 4,
     padding: 0,
 };
 

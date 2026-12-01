@@ -164,14 +164,15 @@ on desktop so the canvas and controls remain visible together.
 ## State Management
 
 - **No external state library** - Uses React's built-in `useState` and `useCallback`
-- All state is managed in `app/page.tsx` and passed down as props
+- Editor state is managed in `components/PhotoCollageApp.tsx` and passed down as props.
+- `hooks/useLocalDraft.ts` restores and autosaves the current draft in IndexedDB through `utils/localDraft.ts`. Metadata and new image blobs commit atomically; unchanged blobs are reused. Restored files receive fresh object URLs. Revision checks protect against overwrites from another window, and failures leave the prior draft intact. No draft data is transmitted or synced.
 - Key state:
   - `phase`: Current app phase (`home` | `selection` | `editor`)
   - `photos`: Array of `PhotoData` objects with file & preview URL
   - `selectedTemplate`: Currently active collage template
   - `photoAssignments`: `Map<slotId, photoIndex>`
   - `slotEdits`: `Map<slotId, PhotoEdits>` — per-slot rotation/zoom/pan/filter
-  - `collageStyle`: `CollageStyle` — background, gap, corner radius, padding
+  - `collageStyle`: `CollageStyle` — background, gap, independent photo/outer corner radii, padding. PNG exports retain transparent outer corners; JPEG uses a white matte.
 
 ---
 

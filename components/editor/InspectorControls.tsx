@@ -103,9 +103,10 @@ export function StyleInspector({ style, onUpdate, busy, error, onUpload, onEditB
         </InspectorSection>
         <InspectorSection title="Spacing & shape" description="Give your composition room to breathe">
             <SliderRow label="Photo gap" value={style.gap} min={0} max={24} step={1} unit="px" onChange={(gap) => onUpdate({ gap })} />
-            <SliderRow label="Corner radius" value={style.cornerRadius} min={0} max={32} step={1} unit="px" onChange={(cornerRadius) => onUpdate({ cornerRadius })} />
+            <SliderRow label="Photo corners" value={style.cornerRadius} min={0} max={32} step={1} unit="px" onChange={(cornerRadius) => onUpdate({ cornerRadius })} />
+            <SliderRow label="Collage corners" value={style.outerCornerRadius} min={0} max={64} step={1} unit="px" onChange={(outerCornerRadius) => onUpdate({ outerCornerRadius })} />
             <SliderRow label="Outer padding" value={style.padding} min={0} max={40} step={1} unit="px" onChange={(padding) => onUpdate({ padding })} />
         </InspectorSection>
-        <div className="inspector-footer"><button className="inspector-text-button" onClick={() => onUpdate({ background: '#ffffff', gap: 6, cornerRadius: 4, padding: 0 })}><RotateCcw size={13} /> Reset style</button></div>
+        <div className="inspector-footer"><button className="inspector-text-button" onClick={() => onUpdate({ background: '#ffffff', gap: 6, cornerRadius: 4, outerCornerRadius: 4, padding: 0 })}><RotateCcw size={13} /> Reset style</button></div>
     </div>;
 }

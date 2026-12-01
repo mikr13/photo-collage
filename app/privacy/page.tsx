@@ -27,7 +27,7 @@ export default function PrivacyPage() {
       </div>
 
       <h1 className="mt-8 text-3xl font-bold text-slate-900">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Effective date: November 25, 2026</p>
+      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Effective date: December 1, 2026</p>
 
       <p className="mt-6">
         {APP_NAME} is built privacy-first. This policy explains, in plain
@@ -66,8 +66,8 @@ export default function PrivacyPage() {
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">Your photos</h2>
       <p className="mt-3">
-        When you add photos, they are read directly by your browser and held
-        only in your device&apos;s memory for the current session. They are:
+        When you add photos, they are read and processed directly by your browser.
+        Your current collage is automatically saved on this device so you can close and reopen the app. Photos are:
       </p>
       <ul className="mt-3 list-disc space-y-2 pl-5">
         <li>
@@ -80,9 +80,12 @@ export default function PrivacyPage() {
           image is sent to {APP_NAME}, our host, or any third party.
         </li>
         <li>
-          <strong>Not persisted</strong> — photos are not saved to a server or
-          to long-term browser storage. Closing or reloading the tab discards
-          them.
+          <strong>Saved only on this device</strong> — compressed photos, the background,
+          layout and edits for your current draft are saved in this browser&apos;s IndexedDB.
+          Nothing is uploaded or synced. Use the autosave control&apos;s <strong>Delete saved collage</strong> action
+          to remove the draft and its image data. Clearing website data also removes it.
+          Browser storage may be unavailable or evicted, so export important work as a backup.
+          Other browsers, devices and installations may have separate storage.
         </li>
       </ul>
 
@@ -139,6 +142,7 @@ export default function PrivacyPage() {
         application&apos;s own code and assets so it can work offline — this
         cache contains app files, <strong>not</strong> your photos.
       </p>
+      <p className="mt-3">IndexedDB separately holds your current local collage draft, including its compressed images and edits. This data stays in your browser and is never transmitted to the host or third parties.</p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">
         Fonts &amp; third parties

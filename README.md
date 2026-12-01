@@ -27,14 +27,15 @@ Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 2–9 photos in
 - **Touch gestures** — drag to pan, pinch to zoom, long-press to arm a photo swap.
 - **Instagram-style filters** — Mono, Noir, Sepia, Vintage, Fade, Warm, Cool, Vivid, and more, with live previews and "apply to all".
 - **Output aspect ratios** — export for Instagram (1:1, 4:5), Stories/Reels (9:16), YouTube/X (16:9), Pinterest (2:3), and more.
-- **Style controls** — background color, photo gap, corner radius, and outer padding.
+- **Style controls** — background color/image, photo gap, separate photo and outer collage corner radii, and outer padding.
+- **Local autosave** — resume your current collage, photos, background and edits from this browser's IndexedDB. No uploads or device-to-device syncing.
 - **Canvas export** — high-resolution JPEG output that matches the editor preview, via the native share sheet or download.
 
 ## Install on iPhone or iPad
 
 Open [photo-collage.mikr13.com](https://photo-collage.mikr13.com) in Safari, tap **Share** (sometimes inside the **More (…)** menu), then **Add to Home Screen**. Keep **Open as Web App** enabled if shown and tap **Add**. The Install button in the app's home screen also shows these steps.
 
-Launch once while online to prepare the app for offline use. The installed app opens in its own window. Photos remain in memory for the current session; closing or reloading the app clears them.
+Launch once while online to prepare the app for offline use. The installed app opens in its own window. Your current collage, compressed photos, background and edits autosave in this browser's IndexedDB and restore when you reopen the app. Wait for the Saved indicator before closing. Use the autosave control to delete the local draft. Browser storage can be cleared or evicted; export important work as a backup. Drafts are not synced between browsers or devices.
 
 ## Tech Stack
 

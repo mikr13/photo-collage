@@ -215,6 +215,7 @@ export async function generateCollage(
   const gapPx = collageStyle.gap * pxScale;
   const paddingPx = collageStyle.padding * pxScale;
   const cornerPx = collageStyle.cornerRadius * pxScale;
+  const outerCornerPx = collageStyle.outerCornerRadius * pxScale;
 
   const canvas = document.createElement('canvas');
   canvas.width = canvasWidth;
@@ -224,13 +225,23 @@ export async function generateCollage(
     throw new Error('Canvas rendering context unavailable');
   }
 
+  // JPEG has no alpha channel. Rounded outer corners use a white matte;
+  // PNG preserves their transparency.
+  if (exportOptions.format === 'jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
+  ctx.save();
+  ctx.beginPath();
+  pathRoundedRect(ctx, 0, 0, canvasWidth, canvasHeight, outerCornerPx);
+  ctx.clip();
   ctx.fillStyle = collageStyle.background || '#ffffff';
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   if (collageStyle.backgroundImage) {
     const { photo, edits } = collageStyle.backgroundImage;
     const image = await loadImage(photo.previewUrl);
-    drawSlot(ctx, image, 0, 0, canvasWidth, canvasHeight, edits, cornerPx);
+    drawSlot(ctx, image, 0, 0, canvasWidth, canvasHeight, edits, 0);
   }
 
   const innerX = paddingPx;
@@ -270,6 +281,7 @@ export async function generateCollage(
     }
   }
 
+  ctx.restore();
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) {

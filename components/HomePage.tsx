@@ -9,6 +9,8 @@ import ThemeToggle from '@/components/ThemeToggle';
 import InstallPrompt from '@/components/InstallPrompt';
 
 interface HomePageProps {
+    draftControls?: React.ReactNode;
+    onResume?: () => void;
     onSelectPhotos: () => void;
     workflow: WorkflowConfig;
 }
@@ -19,7 +21,7 @@ const benefits = [
     { icon: Sparkles, label: 'Ready in seconds', detail: 'No account or setup' },
 ];
 
-export default function HomePage({ onSelectPhotos, workflow }: HomePageProps) {
+export default function HomePage({ onSelectPhotos, workflow, draftControls, onResume }: HomePageProps) {
     return (
         <main className="relative min-h-dvh overflow-hidden bg-[#f7f8fb] text-slate-950 transition-colors dark:bg-slate-950 dark:text-slate-50">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.10),transparent_42%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.18),transparent_42%)]" />
@@ -61,10 +63,14 @@ export default function HomePage({ onSelectPhotos, workflow }: HomePageProps) {
                                     className="group inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-slate-950 px-7 text-base font-semibold text-white shadow-xl shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-indigo-600 hover:shadow-indigo-600/20 sm:w-auto dark:bg-indigo-500 dark:hover:bg-indigo-400"
                                 >
                                     <Images className="h-5 w-5" />
-                                    {workflow.photoCount ? `Choose ${workflow.photoCount} photos` : 'Choose photos'}
+                                    {onResume ? 'Add photos' : workflow.photoCount ? `Choose ${workflow.photoCount} photos` : 'Choose photos'}
                                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                                 </button>
                                 <span className="text-sm text-slate-400 dark:text-slate-500">Free to create · No watermark</span>
+                            </div>
+                            <div className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                                {onResume && <button type="button" onClick={onResume} className="min-h-10 rounded-full border border-slate-300 px-4 text-sm font-medium dark:border-slate-700">Resume collage</button>}
+                                {draftControls}
                             </div>
                         </div>
 

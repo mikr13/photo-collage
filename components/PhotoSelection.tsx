@@ -8,6 +8,7 @@ import { PhotoData } from '@/types/photo';
 import ThemeToggle from '@/components/ThemeToggle';
 
 interface PhotoSelectionProps {
+    draftControls?: React.ReactNode;
     photos: PhotoData[];
     maxPhotos: number;
     onAddPhotos: () => void;
@@ -21,6 +22,7 @@ interface PhotoSelectionProps {
 }
 
 export default function PhotoSelection({
+    draftControls,
     photos,
     maxPhotos,
     onAddPhotos,
@@ -85,6 +87,7 @@ export default function PhotoSelection({
                         <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">Pick the moments you want in one frame</p>
                     </div>
                     <div className="flex items-center gap-2">
+                        {draftControls}
                         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             {photos.length} / {maxPhotos}
                         </span>

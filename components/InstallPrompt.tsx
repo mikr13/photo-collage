@@ -88,7 +88,7 @@ export default function InstallPrompt() {
             </ol> : <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 dark:bg-slate-800">
                 Open your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On a Mac, Safari offers <strong>File → Add to Dock</strong>.
             </div>}
-            <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500 dark:border-slate-700 dark:text-slate-400">Open the app online once before using it offline. Photos stay in the current session; closing or reloading the app clears them.</p>
+            <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500 dark:border-slate-700 dark:text-slate-400">Open the app online once before using it offline. Your current collage autosaves on this device. Wait for “Saved” before closing, and export important work as a backup.</p>
             <button type="button" onClick={() => dialogRef.current?.close()} className="mt-5 min-h-11 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-blue-500 dark:hover:bg-blue-400">Got it</button>
         </dialog>
     </>;

@@ -31,6 +31,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
 
 interface CollageEditorProps {
+    draftControls?: React.ReactNode;
     photos: PhotoData[];
     templates: CollageTemplate[];
     selectedTemplate: CollageTemplate;
@@ -62,6 +63,7 @@ const PREVIEW_REFERENCE_WIDTH = 448;
 const BACKGROUND_SLOT: SlotPosition = { id: 'background', x: 0, y: 0, width: 100, height: 100 };
 
 export default function CollageEditor({
+    draftControls,
     photos,
     templates,
     selectedTemplate,
@@ -223,6 +225,7 @@ export default function CollageEditor({
                 </div>
 
                 <div className="flex items-center gap-2">
+                    {draftControls}
                     <ThemeToggle />
                     <button
                         onClick={onSave}
@@ -254,7 +257,7 @@ export default function CollageEditor({
                             aspectRatio,
                             background: collageStyle.background,
                             padding: collageStyle.padding * styleScale,
-                            borderRadius: collageStyle.cornerRadius * styleScale,
+                            borderRadius: collageStyle.outerCornerRadius * styleScale,
                         }}
                     >
                         {background && <div inert={!backgroundSelected} className={`absolute inset-0 z-0 ${backgroundSelected ? '' : 'pointer-events-none'}`}>
@@ -1050,6 +1053,7 @@ function FormatTab({
                     ))}
                 </div>
                 <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">Longest edge of the final image. Higher resolutions use more memory.</p>
+                <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">PNG keeps rounded outer corners transparent. JPG fills them with white.</p>
             </div>
 
             <div className="border-t border-slate-200 pt-5 dark:border-slate-700">

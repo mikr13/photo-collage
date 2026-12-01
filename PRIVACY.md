@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** November 25, 2026
+**Effective date:** December 1, 2026
 
 Photo Collage is built privacy-first. This policy explains, in plain language, what happens to your data when you use the app at [photo-collage.mikr13.com](https://photo-collage.mikr13.com).
 
@@ -13,11 +13,11 @@ Photo Collage is built privacy-first. This policy explains, in plain language, w
 
 ## Your photos
 
-When you add photos, they are read directly by your browser and held only in your device's memory for the current session. They are:
+When you add photos, they are read and processed directly by your browser. Your current collage is automatically saved on this device so you can close and reopen the app. Photos are:
 
 - **Processed entirely on-device** — compression, editing, filters, layout, and final export all run as client-side JavaScript using the HTML Canvas API.
 - **Never transmitted** — no photo, thumbnail, or derived image is sent to Photo Collage, our host, or any third party.
-- **Not persisted** — photos are not saved to a server or to long-term browser storage. Closing or reloading the tab discards them.
+- **Saved only on this device** — the current draft's compressed photos, background image, layout and edits are stored in this browser's IndexedDB. No draft is uploaded or synced. Use the autosave control's **Delete saved collage** action to remove the draft and its image data. Clearing website data also removes it. Browser storage may be unavailable or evicted, so export important work as a backup. Other browsers, devices, and installations may have separate storage.
 
 ## What we collect
 
@@ -36,6 +36,8 @@ On the hosted site ([photo-collage.mikr13.com](https://photo-collage.mikr13.com)
 ## Cookies & local storage
 
 Photo Collage does not use tracking or advertising cookies. As a Progressive Web App, it uses a service worker to cache the application's own code and assets so it can work offline — this cache contains app files, **not** your photos.
+
+IndexedDB separately holds your current local collage draft, including its compressed images and edits. This data stays in your browser and is never transmitted to the host or third parties.
 
 ## Fonts & third parties
 
