@@ -105,6 +105,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
     aspectRatio: outputAspectRatio, exportOptions, labels: comparisonLabels,
   }), [phase, workflow.slug, photos, selectedTemplate.id, photoAssignments, slotEdits, selectedSlot, collageStyle, outputAspectRatio, exportOptions, comparisonLabels]);
   const autosave = useLocalDraft(draftState, restoreDraft);
+  const requestDraftClear = autosave.requestClear;
 
   useEffect(() => {
     photosRef.current = photos;
@@ -221,6 +222,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
   }, [processFiles]);
 
   const handleRemovePhoto = useCallback((index: number) => {
+    if (photos.length === 1) requestDraftClear();
     setPhotoAssignments(new Map());
     setSlotEdits(new Map());
     setSelectedSlot(null);
@@ -231,7 +233,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
       }
       return prev.filter((_, i) => i !== index);
     });
-  }, []);
+  }, [photos.length, requestDraftClear]);
 
   // ===== COLLAGE PHASE HANDLERS =====
 
@@ -398,6 +400,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
 
   const handleDeleteDraft = useCallback(() => {
     if (!window.confirm('Delete this saved collage and its photos from this device? This cannot be undone.')) return;
+    requestDraftClear();
     photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     photosRef.current = [];
     setPhotos([]);
@@ -411,7 +414,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
     setSelectedSlot(null);
     setShowExportFeedback(false);
     setPhase('home');
-  }, [photos, workflow]);
+  }, [photos, workflow, requestDraftClear]);
 
   const handleCloseExportFeedback = useCallback(() => {
     setShowExportFeedback(false);

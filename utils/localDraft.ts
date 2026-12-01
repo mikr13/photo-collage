@@ -136,16 +136,16 @@ export class LocalDraftStore {
     };
   }
 
-  save(state: DraftState | null): Promise<void> {
+  save(state: DraftState | null, allowClear = false): Promise<void> {
     // Capture immutable references now; queue serialization inside the lock.
-    const task = this.queue.then(() => this.commit(state));
+    const task = this.queue.then(() => this.commit(state, allowClear));
     this.queue = task.catch(() => {});
     return task;
   }
 
   close() { void this.queue.then(() => this.db.close()); }
 
-  private commit(state: DraftState | null): Promise<void> {
+  private commit(state: DraftState | null, allowClear: boolean): Promise<void> {
     const newAssets: Asset[] = [];
     const asset = (photo: PhotoData): string => {
       let id = this.ids.get(photo.file);
@@ -167,6 +167,11 @@ export class LocalDraftStore {
       request.onsuccess = () => {
         if (request.result && request.result.version !== 1) { failure = new DraftFormatError('The saved format changed.'); tx.abort(); return; }
         if ((request.result?.revision ?? 0) !== this.revision) { conflict = true; tx.abort(); return; }
+        if (!draft && request.result?.draft && !allowClear) {
+          failure = new DraftFormatError('An empty startup state cannot erase a saved collage.');
+          tx.abort();
+          return;
+        }
         if (!draft && !request.result?.draft) { changed = false; return; }
         try {
           newAssets.forEach((value) => tx.objectStore('assets').put(value));

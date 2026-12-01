@@ -8,6 +8,7 @@ const sameDraft = (left: DraftState, right: DraftState | null) => !!right
 
 export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) => void) {
   const [ready, setReady] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [saved, setSaved] = useState<DraftState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -18,6 +19,9 @@ export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<{ state: DraftState; promise: Promise<void> } | null>(null);
   const committed = useRef<DraftState | null>(null);
+  const initialized = useRef(false);
+  const clearRequested = useRef(false);
+  const requestClear = useCallback(() => { clearRequested.current = true; }, []);
 
   useEffect(() => { latest.current = state; }, [state]);
 
@@ -26,13 +30,15 @@ export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) 
     if (!writable.current || !client.current) return Promise.resolve();
     const value = latest.current;
     if (!pending.current && sameDraft(value, committed.current)) {
-      if (mounted.current) { setSaved(value); setError(null); }
+      if (mounted.current) { setSaved(value); setError(null); setHydrated(true); }
       return Promise.resolve();
     }
     if (pending.current?.state === value) return pending.current.promise;
-    const promise = client.current.save(value).then(() => {
+    const clearing = !value.photos.length && clearRequested.current;
+    const promise = client.current.save(value, clearing).then(() => {
+      if (clearing) clearRequested.current = false;
       committed.current = value;
-      if (mounted.current) { setSaved(value); setError(null); }
+      if (mounted.current) { setSaved(value); setError(null); setHydrated(true); }
     }).catch((failure: unknown) => {
       const conflict = failure instanceof DraftConflictError;
       if (conflict) writable.current = false;
@@ -61,7 +67,6 @@ export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) 
       }
       client.current = store;
       committed.current = draft ?? latest.current;
-      writable.current = true;
       if (draft) onRestore(draft);
       setReady(true);
     }).catch(() => {
@@ -80,10 +85,18 @@ export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) 
   }, [onRestore, flush]);
 
   useEffect(() => {
-    if (!ready || !writable.current) return;
+    if (!ready || blocked) return;
+    // Restoration schedules React updates. Do not enable any lifecycle flush
+    // until those updates have reached the actual input snapshot.
+    if (!initialized.current) {
+      if (!sameDraft(state, committed.current)) return;
+      initialized.current = true;
+      writable.current = true;
+    }
+    if (!writable.current) return;
     timer.current = setTimeout(() => void flush(), 350);
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [state, ready, flush]);
+  }, [state, ready, blocked, flush]);
 
   useEffect(() => {
     const hidden = () => { if (document.visibilityState === 'hidden') void flush(); };
@@ -96,5 +109,5 @@ export function useLocalDraft(state: DraftState, onRestore: (draft: DraftState) 
     };
   }, [flush]);
 
-  return { ready, error, blocked, retry: flush, saving: ready && !error && saved !== state };
+  return { ready: ready && (hydrated || blocked), error, blocked, retry: flush, requestClear, saving: ready && !error && saved !== state };
 }
