@@ -19,10 +19,14 @@ export default function StudioStart({ mode, modeSwitch, workflow, onChoose, busy
   return <section className="studio-intro">
     <div className="studio-intro-copy">
       {modeSwitch}
-      <h1>{panorama ? <>One photo.<br />Every swipe.</> : workflow.slug ? workflow.title : <>Your photos,<br />in one frame.</>}</h1>
-      <p>{panorama
-        ? 'Stretch a photo across slides, or arrange a whole set into a panorama. Preview the swipe and export each slice in order.'
-        : workflow.slug ? workflow.description : 'Start with a set for a collage, or one photo for a swipeable panorama. Switch formats anytime with the same photos.'}</p>
+      <h1 className="studio-mode-copy">
+        <span aria-hidden={panorama}>{workflow.slug ? workflow.title : <>Your photos,<br />in one frame.</>}</span>
+        <span aria-hidden={!panorama}>One photo.<br />Every swipe.</span>
+      </h1>
+      <p className="studio-mode-copy">
+        <span aria-hidden={panorama}>{workflow.slug ? workflow.description : 'Start with a set for a collage, or one photo for a swipeable panorama. Switch formats anytime with the same photos.'}</span>
+        <span aria-hidden={!panorama}>Stretch a photo across slides, or arrange a whole set into a panorama. Preview the swipe and export each slice in order.</span>
+      </p>
       <div className="studio-start-actions" data-has-draft={photoCount > 0}>
         {photoCount > 0 ? <>
           <a className="studio-primary" href="#editor">Resume project<ArrowUpRight size={17} /></a>

@@ -294,14 +294,18 @@ button:disabled {
 .studio-intro { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); align-items: center; gap: clamp(20px, 5vw, 80px); padding: 20px clamp(14px, 4vw, 64px) 48px; }
 .studio-intro-copy > .studio-formats { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); width: min(100%, 332px); margin-bottom: clamp(20px, 2.3vw, 32px); }
 .studio-intro-copy > .studio-formats button { padding-inline: 8px; white-space: nowrap; }
+/* Size each text row to its taller variant at the current viewport and font size. */
+.studio-mode-copy { display: grid; }
+.studio-mode-copy > span { grid-area: 1 / 1; }
+.studio-mode-copy > [aria-hidden=true] { visibility: hidden; }
 .studio-intro h1 { font-family: var(--font-display); font-size: clamp(46px, 6.5vw, 88px); font-weight: 500; line-height: .98; letter-spacing: -.065em; }
 .studio-intro-copy > p { font-size: 16px; line-height: 1.65; color: var(--muted); max-width: 43ch; margin-block: 23px; }
 .studio-start-actions > :is(button, a) { justify-content: center; min-height: 48px; gap: 7px; padding: 9px clamp(8px, 2vw, 18px); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .studio-intro small { display: block; font-size: 12px; margin-top: 10px; color: var(--muted); }
 .studio-private { gap: 7px; margin-top: 30px; color: var(--muted); font-size: 12px; }
 .studio-example { padding: clamp(8px, 1vw, 16px); border: 1px solid var(--rule); background: var(--panel); box-shadow: 0 13px 35px -24px #172f57aa; border-radius: 5px; }
-.studio-print { aspect-ratio: 1.9; display: grid; gap: 4px; overflow: hidden; }
-.studio-triptych { grid-template-columns: repeat(3, 1fr); aspect-ratio: 2.4; gap: 0; background: center / cover url('/studio-landscape.webp'); }
+.studio-print { aspect-ratio: 12 / 5; display: grid; gap: 4px; overflow: hidden; }
+.studio-triptych { grid-template-columns: repeat(3, 1fr); gap: 0; background: center / cover url('/studio-landscape.webp'); }
 .studio-triptych > div + div { border-left: 3px solid var(--panel); }
 .studio-mosaic { grid-template: 1fr 1fr / 1.3fr 1fr; }
 .studio-mosaic > div { background-position: center; background-size: cover; }
