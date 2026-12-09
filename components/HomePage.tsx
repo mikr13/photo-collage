@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ArrowUpRight, ImagePlus, LockKeyhole, Plus } from 'lucide-react';
 import type { OutputMode } from '@/utils/carousel';
 import type { WorkflowConfig } from '@/utils/workflows';
 
-export default function StudioStart({ mode, workflow, onChoose, busy, photoCount, canAdd, onNewProject }: {
+export default function StudioStart({ mode, modeSwitch, workflow, onChoose, busy, photoCount, canAdd, onNewProject }: {
   mode: OutputMode;
+  modeSwitch: ReactNode;
   workflow: WorkflowConfig;
   onChoose: () => void;
   busy: boolean;
@@ -17,15 +18,16 @@ export default function StudioStart({ mode, workflow, onChoose, busy, photoCount
   const chooser = useRef<HTMLButtonElement>(null);
   return <section className="studio-intro">
     <div className="studio-intro-copy">
+      {modeSwitch}
       <h1>{panorama ? <>One photo.<br />Every swipe.</> : workflow.slug ? workflow.title : <>Your photos,<br />in one frame.</>}</h1>
       <p>{panorama
         ? 'Stretch a photo across slides, or arrange a whole set into a panorama. Preview the swipe and export each slice in order.'
         : workflow.slug ? workflow.description : 'Start with a set for a collage, or one photo for a swipeable panorama. Switch formats anytime with the same photos.'}</p>
-      <div className="studio-start-actions">
+      <div className="studio-start-actions" data-has-draft={photoCount > 0}>
         {photoCount > 0 ? <>
-          <a className="studio-primary studio-import" href="#editor">Resume project<ArrowUpRight size={17} /></a>
+          <a className="studio-primary" href="#editor">Resume project<ArrowUpRight size={17} /></a>
           <button className="studio-secondary" onClick={() => confirmation.current?.showModal()} disabled={busy}><Plus size={17} />New project</button>
-        </> : <button ref={chooser} className="studio-primary studio-import" onClick={onChoose} disabled={busy}><ImagePlus size={19} />Choose photos</button>}
+        </> : <button ref={chooser} className="studio-primary" onClick={onChoose} disabled={busy}><ImagePlus size={19} />Choose photos</button>}
       </div>
       {photoCount > 0 ? <div className="studio-draft-summary">
         <small>{photoCount} {photoCount === 1 ? 'photo' : 'photos'} in your project</small>
@@ -48,10 +50,10 @@ export default function StudioStart({ mode, workflow, onChoose, busy, photoCount
     <figure className="studio-example">
       <div className={`studio-print ${panorama ? 'studio-triptych' : 'studio-mosaic'}`} role="img" aria-label={panorama
         ? 'One mountain-lake photograph continuing across three portrait slides'
-        : 'A collage of a lakeside cabin, alpine peaks and their reflection'}>
+        : 'Three evening photographs: a cabin by an alpine lake, sunlit mountain peaks, and a red canoe on the shore'}>
         <div /><div /><div />
       </div>
-      <figcaption><span>{panorama ? 'Seamless carousel' : 'Photo collage'}</span><span>{panorama ? '3 slides · 4:5' : '3 frames · landscape'}</span></figcaption>
+      <figcaption><span className="studio-example-title">{panorama ? 'Seamless carousel' : 'Photo collage'}</span><span>{panorama ? '3 slides · 4:5' : '3 frames · landscape'}</span></figcaption>
     </figure>
   </section>;
 }

@@ -566,10 +566,9 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
           </div>
         </header>
         <div className="studio-body">
-          {!editing && <div className="studio-navigation">{modeSwitch}</div>}
           {importNotice && <div role="alert" className="studio-notice">{importNotice}<button aria-label="Dismiss notice" onClick={() => setImportNotice(null)}><X size={16} /></button></div>}
           {(isProcessing || exportStatus) && <p role="status" className="studio-progress">{isProcessing ? `Preparing photo ${Math.min(processingProgress.current + 1, processingProgress.total)} of ${processingProgress.total}…` : exportStatus}</p>}
-          {!editing ? <StudioStart mode={mode} workflow={initialWorkflow} onChoose={handleSelectPhotos} onNewProject={() => resetProject(initialWorkflow)} busy={busy} photoCount={photos.length} canAdd={photos.length < maxPhotos} /> :
+          {!editing ? <StudioStart mode={mode} modeSwitch={modeSwitch} workflow={initialWorkflow} onChoose={handleSelectPhotos} onNewProject={() => resetProject(initialWorkflow)} busy={busy} photoCount={photos.length} canAdd={photos.length < maxPhotos} /> :
             <div className="studio-canvas" data-tools-collapsed={toolsCollapsed} inert={(isProcessing || isSaving) ? true : undefined}>
               {mode === 'carousel'
                 ? <CarouselEditor tab={tab} toolsHost={toolsHost} key={photos.map(p => p.id).join(':')} doc={carouselDocument} history={carouselHistory}
