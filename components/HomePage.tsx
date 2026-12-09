@@ -31,7 +31,7 @@ export default function StudioStart({ mode, workflow, onChoose, busy, photoCount
         <small>{photoCount} {photoCount === 1 ? 'photo' : 'photos'} in your project</small>
         {canAdd && <button className="studio-add" onClick={onChoose} disabled={busy}>Add photos</button>}
       </div> : <small>or drop images anywhere on this page</small>}
-      <dialog ref={confirmation} className="studio-confirm" aria-labelledby="new-project-title" aria-describedby="new-project-warning">
+      <dialog ref={confirmation} className="studio-dialog studio-confirm" aria-labelledby="new-project-title" aria-describedby="new-project-warning">
         <h2 id="new-project-title">Start a new project?</h2>
         <p id="new-project-warning">Starting fresh will permanently discard this local draft, including its collage and carousel edits. Your original photos stay on your device.</p>
         <div className="studio-confirm-actions">

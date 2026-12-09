@@ -64,7 +64,7 @@ export default function InstallPrompt() {
 
     return <>
         <button ref={buttonRef} type="button" onClick={() => void openInstall()} aria-label="Install app" title={`Install ${APP_NAME}`}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-slate-200 px-2.5 text-xs font-medium text-slate-700 transition hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900 sm:px-3">
+            className="studio-header-button">
             <Download size={15} /><span className="hidden sm:inline">Install</span>
         </button>
         <dialog ref={dialogRef} aria-labelledby="install-title" aria-describedby="install-description"
@@ -73,7 +73,7 @@ export default function InstallPrompt() {
                 const bounds = event.currentTarget.getBoundingClientRect();
                 if (event.target === event.currentTarget && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) dialogRef.current?.close();
             }}
-            className="install-dialog m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            className="studio-dialog">
             <div className="flex items-start justify-between gap-4">
                 <Image src="/apple-touch-icon.png" alt="" width={52} height={52} className="rounded-xl" />
                 <button type="button" aria-label="Close installation instructions" onClick={() => dialogRef.current?.close()}
@@ -89,7 +89,7 @@ export default function InstallPrompt() {
                 Open your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On a Mac, Safari offers <strong>File → Add to Dock</strong>.
             </div>}
             <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500 dark:border-slate-700 dark:text-slate-400">Open the app online once before using it offline. Your current collage autosaves on this device. Wait for “Saved” before closing, and export important work as a backup.</p>
-            <button type="button" onClick={() => dialogRef.current?.close()} className="mt-5 min-h-11 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-blue-500 dark:hover:bg-blue-400">Got it</button>
+            <button type="button" onClick={() => dialogRef.current?.close()} className="studio-primary mt-5 w-full">Got it</button>
         </dialog>
     </>;
 }

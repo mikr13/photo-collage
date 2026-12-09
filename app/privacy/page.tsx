@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-6 py-8 leading-relaxed text-slate-700 dark:text-slate-300 dark:[&_h1]:text-white dark:[&_h2]:text-slate-100 sm:py-16">
+    <main className="privacy-document mx-auto min-h-dvh max-w-2xl px-6 py-8 leading-relaxed text-slate-700 dark:text-slate-300 dark:[&_h1]:text-white dark:[&_h2]:text-slate-100 sm:py-16">
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-300"
+          className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-300"
         >
           ← Back to {APP_NAME}
         </Link>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         language, what happens to your data when you use the app at{" "}
         <a
           href={SITE_URL}
-          className="text-indigo-600 hover:underline dark:text-indigo-300"
+          className="text-blue-600 hover:underline dark:text-blue-300"
         >
           {SITE_HOSTNAME}
         </a>
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
         On this hosted site (
         <a
           href={SITE_URL}
-          className="text-indigo-600 hover:underline dark:text-indigo-300"
+          className="text-blue-600 hover:underline dark:text-blue-300"
         >
           {SITE_HOSTNAME}
         </a>

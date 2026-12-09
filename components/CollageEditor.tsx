@@ -6,16 +6,13 @@ import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import {
     RotateCcw, Repeat2,
-    LayoutGrid, Sliders, Wand2, Palette, Crop,
     RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeftIcon, ArrowRightIcon,
-    Check, Hand,
+    Hand,
 } from 'lucide-react';
 import { CollageTemplate, SlotPosition } from '@/utils/templates';
 import {
     PhotoEdits,
     DEFAULT_EDITS,
-    FILTER_OPTIONS,
-    FilterId,
     editsToCssFilter,
     effectivePhotoScale,
     basePhotoDimensions,
@@ -28,9 +25,13 @@ import {
 
 import { PhotoData } from '@/types/photo';
 import type { ComparisonLabels, ExportOptions } from '@/utils/collageGenerator';
-import { InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
+import { EditorStage } from './editor/EditorStage';
+import type { EditorTab } from './editor/InspectorTabs';
+import { ExportFormat, LayoutChoice, PhotoFit, PhotoFilters, RatioChoice, InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
 
 interface CollageEditorProps {
+    tab: EditorTab;
+    setTab: (tab: EditorTab) => void;
     toolsHost: HTMLDivElement | null;
     onBackgroundBusy: (busy: boolean) => void;
     photos: PhotoData[];
@@ -55,13 +56,11 @@ interface CollageEditorProps {
     onUpdateComparisonLabels: (updates: Partial<ComparisonLabels>) => void;
 }
 
-type Tab = 'layouts' | 'adjust' | 'filters' | 'format' | 'style';
-const TAB_ORDER: Tab[] = ['layouts', 'adjust', 'filters', 'format', 'style'];
 const PREVIEW_REFERENCE_WIDTH = 448;
 const BACKGROUND_SLOT: SlotPosition = { id: 'background', x: 0, y: 0, width: 100, height: 100 };
 
 export default function CollageEditor({
-    toolsHost,
+    tab, setTab, toolsHost,
     onBackgroundBusy,
     photos,
     templates,
@@ -84,7 +83,6 @@ export default function CollageEditor({
     onUpdateExportOptions,
     onUpdateComparisonLabels,
 }: CollageEditorProps) {
-    const [tab, setTab] = useState<Tab>('layouts');
     const [backgroundSelected, setBackgroundSelected] = useState(false);
     const [backgroundBusy, setBackgroundBusy] = useState(false);
     const [backgroundError, setBackgroundError] = useState<string | null>(null);
@@ -135,11 +133,12 @@ export default function CollageEditor({
         ? (slotEdits.get(selectedSlot) ?? DEFAULT_EDITS)
         : DEFAULT_EDITS;
 
-    const handleTabChange = (nextTab: Tab) => {
-        setTab(nextTab);
-        if (nextTab !== 'adjust' && nextTab !== 'filters') setBackgroundSelected(false);
+    const [previousTab, setPreviousTab] = useState(tab);
+    if (previousTab !== tab) {
+        setPreviousTab(tab);
         setSwapSource(null);
-    };
+        if (tab !== 'adjust' && tab !== 'filters') setBackgroundSelected(false);
+    }
 
     // Changing layout drops the armed state (slot IDs may differ).
     const handleTemplateSelect = useCallback((t: CollageTemplate) => {
@@ -190,24 +189,11 @@ export default function CollageEditor({
         return () => observer.disconnect();
     }, []);
 
-    const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const current = TAB_ORDER.indexOf(tab);
-        const next = event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-                ? TAB_ORDER.length - 1
-                : (current + (event.key === 'ArrowRight' ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length;
-        handleTabChange(TAB_ORDER[next]);
-        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-        buttons[next]?.focus();
-    };
-
     return (
-        <div className="editor-shell flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100 text-slate-950 transition-colors dark:bg-slate-950 dark:text-white"
-            onKeyDown={(event) => { if (event.key === 'Escape' && backgroundSelected) { setBackgroundSelected(false); event.stopPropagation(); } }}>
-            {swapSource && (
+        <>
+        <EditorStage label="Collage preview"
+            onKeyDown={(event) => { if (event.key === 'Escape' && backgroundSelected) { setBackgroundSelected(false); event.stopPropagation(); } }}
+            toolbar={swapSource && (
                 <div className="flex shrink-0 items-center justify-center gap-2 bg-amber-400 px-4 py-2.5 text-sm font-medium text-slate-950" role="status">
                     <Repeat2 className="h-4 w-4" />
                     Tap another photo to swap
@@ -215,9 +201,7 @@ export default function CollageEditor({
                         Cancel
                     </button>
                 </div>
-            )}
-
-            <section className="collage-workbench" aria-label="Collage preview">
+            )}>
                 <div
                     ref={previewRef}
                     className="collage-artboard relative isolate shrink-0 overflow-hidden shadow-2xl shadow-black/20 ring-1 ring-black/10 dark:shadow-black/30 dark:ring-white/10"
@@ -268,27 +252,19 @@ export default function CollageEditor({
                     </div>
                 </div>
 
-                <p className="mt-3 flex items-center gap-1.5 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="studio-stage-hint">
                     <Hand className="h-3.5 w-3.5 shrink-0" />
                     {backgroundSelected && background ? <span>Background selected · Drag to move · Pinch or scroll to zoom</span> : <>
                         <span className="md:hidden">Tap to select · Drag to move · Pinch to zoom · Hold to swap</span>
                         <span className="hidden md:inline">Click to select · Drag to move · Scroll or pinch to zoom · Right-click to swap</span>
                     </>}
                 </p>
-            </section>
+            </EditorStage>
 
             {toolsHost && createPortal(
                 <div className="collage-tools">
                     <input ref={backgroundInputRef} type="file" accept="image/*" aria-label="Background image file" className="hidden" onChange={(event) => { void importBackground(event.target.files?.[0]); event.target.value = ''; }} />
-                    <div className="inspector-tabs" role="tablist" aria-label="Editing tools" onKeyDown={handleTabKeyDown}>
-                        <TabButton tabId="layouts" active={tab === 'layouts'} onClick={() => handleTabChange('layouts')} icon={<LayoutGrid className="h-5 w-5" />} label="Layouts" />
-                        <TabButton tabId="adjust" active={tab === 'adjust'} onClick={() => handleTabChange('adjust')} icon={<Sliders className="h-5 w-5" />} label="Adjust" />
-                        <TabButton tabId="filters" active={tab === 'filters'} onClick={() => handleTabChange('filters')} icon={<Wand2 className="h-5 w-5" />} label="Filters" />
-                        <TabButton tabId="format" active={tab === 'format'} onClick={() => handleTabChange('format')} icon={<Crop className="h-5 w-5" />} label="Format" />
-                        <TabButton tabId="style" active={tab === 'style'} onClick={() => handleTabChange('style')} icon={<Palette className="h-5 w-5" />} label="Style" />
-                    </div>
-
-                    <div key={tab} id="editor-tool-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="min-h-0 overflow-y-auto md:flex-1">
+                    <div key={tab}>
                         {(tab === 'adjust' || tab === 'filters') && <>
                             <LayerPicker active={backgroundSelected && background ? 'background' : selectedSlot}
                                 layers={[
@@ -317,8 +293,7 @@ export default function CollageEditor({
                             />
                         )}
                         {tab === 'filters' && (
-                            <FiltersTab
-                                selectedSlot={backgroundSelected && background ? 'background' : selectedSlot}
+                            <PhotoFilters
                                 selectedPhoto={backgroundSelected && background ? background.photo : selectedSlot ? photos[photoAssignments.get(selectedSlot) ?? -1] ?? null : null}
                                 currentFilter={activeEdits.filter}
                                 onPick={(filter) => backgroundSelected ? updateBackground({ filter }) : selectedSlot && onUpdateSlotEdits(selectedSlot, { filter })}
@@ -343,7 +318,7 @@ export default function CollageEditor({
                 </div>,
                 toolsHost,
             )}
-        </div>
+        </>
     );
 }
 
@@ -695,25 +670,6 @@ const EditableSlot = React.memo(function EditableSlot({
 
 /* ============================== Tabs ============================== */
 
-function TabButton({ tabId, active, onClick, icon, label }: {
-    tabId: Tab; active: boolean; onClick: () => void; icon: React.ReactNode; label: string;
-}) {
-    return (
-        <button
-            onClick={onClick}
-            id={`editor-tab-${tabId}`}
-            role="tab"
-            aria-selected={active}
-            aria-controls="editor-tool-panel"
-            tabIndex={active ? 0 : -1}
-            className="inspector-tab"
-        >
-            {icon}
-            <span>{label}</span>
-        </button>
-    );
-}
-
 function LayoutsTab({
     templates, selectedTemplate, onTemplateSelect,
 }: {
@@ -722,43 +678,12 @@ function LayoutsTab({
     onTemplateSelect: (t: CollageTemplate) => void;
 }) {
     return (
-        <div className="inspector-section">
-            <p className="mb-2 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{templates.length} Layouts</p>
-            <div className="grid grid-cols-4 gap-3">
-                {templates.map((template) => {
-                    const isSelected = template.id === selectedTemplate.id;
-                    return (
-                        <button
-                            key={template.id}
-                            onClick={() => onTemplateSelect(template)}
-                            aria-label={template.name}
-                            aria-pressed={isSelected}
-                            className={`relative aspect-square rounded-xl overflow-hidden transition-all duration-150
-                                ${isSelected
-                                    ? 'ring-2 ring-blue-500 bg-blue-500/20'
-                                    : 'bg-slate-200 opacity-80 hover:bg-slate-300 hover:opacity-100 dark:bg-slate-700 dark:hover:bg-slate-600'
-                                }`}
-                            title={template.name}
-                        >
-                            <div className="absolute inset-2 rounded-md bg-slate-400/60 dark:bg-slate-600/60">
-                                {template.slots.map((s) => (
-                                    <div
-                                        key={s.id}
-                                        className={`absolute rounded-[2px] ${isSelected ? 'bg-blue-400' : 'bg-slate-500 dark:bg-slate-400'}`}
-                                        style={{
-                                            left: `${s.x}%`,
-                                            top: `${s.y}%`,
-                                            width: `${Math.max(s.width - 4, 2)}%`,
-                                            height: `${Math.max(s.height - 4, 2)}%`,
-                                        }}
-                                    />
-                                ))}
-                            </div>
-                        </button>
-                    );
-                })}
+        <InspectorSection title="Photo layout">
+            <div className="inspector-layouts">
+                {templates.map(template => <LayoutChoice key={template.id} name={template.name}
+                    selected={template.id === selectedTemplate.id} frames={template.slots} onClick={() => onTemplateSelect(template)} />)}
             </div>
-        </div>
+        </InspectorSection>
     );
 }
 
@@ -775,7 +700,7 @@ function AdjustTab({
 }) {
     if (!selectedSlot) {
         return (
-            <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="inspector-empty">
                 Tap a photo above to start editing.
             </div>
         );
@@ -787,32 +712,9 @@ function AdjustTab({
 
     return (
         <div className="inspector-stack">
-            <InspectorSection title="Image fit">
-                <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">How the image fills its frame</p>
-                    {!backgroundSelected && <button
-                        onClick={() => onApplyFitAll(edits.fitMode)}
-                        className="text-xs font-medium text-blue-400 hover:text-blue-300"
-                    >
-                        Apply to all
-                    </button>}
-                </div>
-                <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Photo fit">
-                    {([
-                        { id: 'cover' as const, label: 'Fill', detail: 'Fill the frame' },
-                        { id: 'contain' as const, label: 'Fit', detail: 'Show full photo' },
-                    ]).map((option) => (
-                        <button
-                            key={option.id}
-                            onClick={() => onUpdate({ fitMode: option.id, scale: 1, offsetX: 0, offsetY: 0 })}
-                            aria-pressed={edits.fitMode === option.id}
-                            className={`rounded-lg px-3 py-2 text-left transition ${edits.fitMode === option.id ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-600 dark:text-white' : 'text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'}`}
-                        >
-                            <span className="block text-sm font-semibold">{option.label}</span>
-                            <span className="block text-[10px]">{option.detail}</span>
-                        </button>
-                    ))}
-                </div>
+            <InspectorSection title="Image fit" action={!backgroundSelected && <button
+                className="inspector-text-button" onClick={() => onApplyFitAll(edits.fitMode)}>Apply to all</button>}>
+                <PhotoFit value={edits.fitMode} onChange={fitMode => onUpdate({ fitMode, scale: 1, offsetX: 0, offsetY: 0 })} />
             </InspectorSection>
 
             <InspectorSection title="Transform" description="Position, rotate and scale">
@@ -870,61 +772,6 @@ function QuickButton({ onClick, icon, label }: { onClick: () => void; icon: Reac
 }
 
 
-function FiltersTab({
-    selectedSlot, selectedPhoto, currentFilter, onPick, onApplyAll,
-}: {
-    selectedSlot: string | null;
-    selectedPhoto: PhotoData | null;
-    currentFilter: FilterId;
-    onPick: (filter: FilterId) => void;
-    onApplyAll?: (filter: FilterId) => void;
-}) {
-    if (!selectedSlot || !selectedPhoto) {
-        return (
-            <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Tap a photo above to apply a filter.
-            </div>
-        );
-    }
-
-    return (
-        <div className="inspector-section">
-            <div className="flex items-center justify-between gap-3 mb-3">
-                <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Filters</p>
-                {onApplyAll && <button
-                    onClick={() => onApplyAll(currentFilter)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition-colors"
-                >
-                    <Check className="w-4 h-4" />
-                    Apply to all
-                </button>}
-            </div>
-            <div className="grid grid-cols-4 gap-3">
-                {FILTER_OPTIONS.map((opt) => {
-                    const isSelected = opt.id === currentFilter;
-                    const previewEdits: PhotoEdits = { ...DEFAULT_EDITS, filter: opt.id };
-                    return (
-                        <button
-                            key={opt.id}
-                            onClick={() => onPick(opt.id)}
-                            aria-pressed={isSelected}
-                            className={`group flex flex-col items-center gap-1 transition-transform ${isSelected ? 'scale-[1.04]' : ''}`}
-                        >
-                            <div className={`relative aspect-square w-full overflow-hidden rounded-lg bg-slate-200 dark:bg-slate-700
-                                ${isSelected ? 'ring-2 ring-blue-500' : 'ring-1 ring-slate-300 group-hover:ring-slate-500 dark:ring-slate-700'}`}>
-                                <div className="absolute inset-0" style={{ filter: editsToCssFilter(previewEdits) }}>
-                                    <Image src={selectedPhoto.previewUrl} alt="" fill unoptimized className="object-cover" sizes="80px" />
-                                </div>
-                            </div>
-                            <span className={`text-[11px] ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>{opt.label}</span>
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
-    );
-}
-
 function FormatTab({
     activeRatio, onSelect, exportOptions, onUpdateExportOptions, comparisonLabels, onUpdateComparisonLabels,
 }: {
@@ -936,63 +783,26 @@ function FormatTab({
     onUpdateComparisonLabels: (updates: Partial<ComparisonLabels>) => void;
 }) {
     return (
-        <div className="space-y-6 px-4 py-3">
-            <div>
-                <p className="mb-3 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Aspect ratio</p>
-                <div className="grid grid-cols-2 gap-2.5">
+        <div className="inspector-stack">
+            <InspectorSection title="Aspect ratio">
+                <div className="grid grid-cols-2 gap-2">
                     {ASPECT_PRESETS.map((preset) => {
                         const isSelected = (preset.ratio ?? null) === activeRatio ||
                             (preset.ratio !== null && activeRatio !== null && Math.abs(preset.ratio - activeRatio) < 0.001);
-                        const r = preset.ratio ?? 1;
-                        const boxW = r >= 1 ? 34 : 34 * r;
-                        const boxH = r >= 1 ? 34 / r : 34;
-                        return (
-                            <button
-                                key={preset.id}
-                                onClick={() => onSelect(preset.ratio)}
-                                aria-pressed={isSelected}
-                                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all
-                                    ${isSelected
-                                        ? 'border-blue-500 bg-blue-500/15'
-                                        : 'border-slate-300 bg-slate-100 hover:border-slate-500 dark:border-slate-700 dark:bg-slate-700/40'}`}
-                            >
-                                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center">
-                                    <span
-                                        className={`block rounded-[3px] ${isSelected ? 'bg-blue-400' : 'bg-slate-500 dark:bg-slate-400'}`}
-                                        style={{ width: boxW, height: boxH }}
-                                    />
-                                </span>
-                                <span className="min-w-0">
-                                    <span className={`block text-sm font-semibold ${isSelected ? 'text-blue-600 dark:text-blue-300' : 'text-slate-800 dark:text-slate-200'}`}>{preset.label}</span>
-                                    <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{preset.platform}</span>
-                                </span>
-                            </button>
-                        );
+                        return <RatioChoice key={preset.id} label={preset.label} detail={preset.platform} ratio={preset.ratio ?? 1}
+                            selected={isSelected} onClick={() => onSelect(preset.ratio)} />;
                     })}
                 </div>
-            </div>
-
-            <div>
-                <p className="mb-2 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Export</p>
-                <div className="grid grid-cols-2 gap-2">
-                    {(['jpeg', 'png'] as const).map((format) => (
-                        <button
-                            key={format}
-                            onClick={() => onUpdateExportOptions({ format })}
-                            aria-pressed={exportOptions.format === format}
-                            className={`rounded-xl border px-3 py-2.5 text-sm font-semibold uppercase transition ${exportOptions.format === format ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}
-                        >
-                            {format === 'jpeg' ? 'JPG' : 'PNG'}
-                        </button>
-                    ))}
-                </div>
+            </InspectorSection>
+            <InspectorSection title="Export">
+                <ExportFormat value={exportOptions.format} onChange={format => onUpdateExportOptions({ format })} />
                 <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Export width">
                     {[1080, 2000, 4000].map((width) => (
                         <button
                             key={width}
                             onClick={() => onUpdateExportOptions({ width })}
                             aria-pressed={exportOptions.width === width}
-                            className={`rounded-xl border px-2 py-2 text-xs font-medium transition ${exportOptions.width === width ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'border-slate-300 text-slate-500 hover:border-slate-500 dark:border-slate-700 dark:text-slate-400'}`}
+                            className="inspector-choice"
                         >
                             {width === 1080 ? '1080 px' : width === 2000 ? '2000 px' : '4K'}
                         </button>
@@ -1000,9 +810,9 @@ function FormatTab({
                 </div>
                 <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">Longest edge of the final image. Higher resolutions use more memory.</p>
                 <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">PNG keeps rounded outer corners transparent. JPG fills them with white.</p>
-            </div>
+            </InspectorSection>
 
-            <div className="border-t border-slate-200 pt-5 dark:border-slate-700">
+            <div className="inspector-section">
                 <label className="flex cursor-pointer items-center justify-between gap-4">
                     <span>
                         <span className="block text-sm font-semibold text-slate-800 dark:text-slate-200">Comparison labels</span>

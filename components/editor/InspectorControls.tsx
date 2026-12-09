@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { ArrowUpRight, ImagePlus, Loader2, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PhotoData } from '@/types/photo';
-import { BACKGROUND_PRESETS, type CollageStyle } from '@/utils/photoEdits';
+import { BACKGROUND_PRESETS, DEFAULT_EDITS, editsToCssFilter, FILTER_OPTIONS, type PhotoEdits, type FilterId, type CollageStyle } from '@/utils/photoEdits';
 
 export function InspectorSection({ title, description, action, children }: {
     title: string; description?: string; action?: ReactNode; children: ReactNode;
@@ -93,13 +93,7 @@ export function StyleInspector({ style, onUpdate, busy, error, onUpload, onEditB
                 <span className="inspector-upload-plus">+</span>
             </button>}
             {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
-            <div className="inspector-color-heading"><span>{background ? 'Base color' : 'Canvas color'}</span><label className="inspector-color-value"><input type="color" aria-label="Custom background color" value={style.background} onChange={(event) => onUpdate({ background: event.target.value })} /><span>{style.background.toUpperCase()}</span></label></div>
-            <div className="inspector-swatches" role="group" aria-label="Canvas colors">
-                {BACKGROUND_PRESETS.map((preset) => <button key={preset.value} type="button" title={preset.name} aria-label={`${preset.name} background`}
-                    aria-pressed={style.background.toLowerCase() === preset.value.toLowerCase()} onClick={() => onUpdate({ background: preset.value })}>
-                    <span style={{ background: preset.value }} />
-                </button>)}
-            </div>
+            <CanvasColor label={background ? 'Base color' : 'Canvas color'} color={style.background} onChange={color => onUpdate({ background: color })} />
         </InspectorSection>
         <InspectorSection title="Spacing & shape" description="Give your composition room to breathe">
             <SliderRow label="Photo gap" value={style.gap} min={0} max={24} step={1} unit="px" onChange={(gap) => onUpdate({ gap })} />
@@ -109,4 +103,101 @@ export function StyleInspector({ style, onUpdate, busy, error, onUpload, onEditB
         </InspectorSection>
         <div className="inspector-footer"><button className="inspector-text-button" onClick={() => onUpdate({ background: '#ffffff', gap: 6, cornerRadius: 4, outerCornerRadius: 4, padding: 0 })}><RotateCcw size={13} /> Reset style</button></div>
     </div>;
+}
+
+export function CanvasColor({ label, color, onChange }: { label: string; color: string; onChange: (color: string) => void }) {
+    return <>
+            <div className="inspector-color-heading"><span>{label}</span><label className="inspector-color-value"><input type="color" aria-label="Custom background color" value={color} onChange={(event) => onChange(event.target.value)} /><span>{color.toUpperCase()}</span></label></div>
+            <div className="inspector-swatches" role="group" aria-label="Canvas colors">
+                {BACKGROUND_PRESETS.map((preset) => <button key={preset.value} type="button" title={preset.name} aria-label={`${preset.name} background`}
+                    aria-pressed={color.toLowerCase() === preset.value.toLowerCase()} onClick={() => onChange(preset.value)}>
+                    <span style={{ background: preset.value }} />
+                </button>)}
+            </div>
+    </>;
+}
+
+export function ExportFormat({ value, onChange }: { value: 'jpeg' | 'png'; onChange: (value: 'jpeg' | 'png') => void }) {
+    return <div className="grid grid-cols-2 gap-2" role="group" aria-label="Export format">
+        {(['jpeg', 'png'] as const).map(format => <button key={format} type="button" className="inspector-choice"
+            aria-pressed={value === format} onClick={() => onChange(format)}>{format === 'jpeg' ? 'JPG' : 'PNG'}</button>)}
+    </div>;
+}
+
+export function RatioChoice({ label, detail, ratio, selected, onClick }: {
+    label: string; detail: string; ratio: number; selected: boolean; onClick: () => void;
+}) {
+    return <button className="inspector-choice inspector-ratio" type="button" aria-pressed={selected} onClick={onClick}>
+        <span className="inspector-ratio-symbol" aria-hidden="true"><i style={{ width: 25 * Math.min(ratio, 1), height: 25 / Math.max(ratio, 1) }} /></span>
+        <span><strong>{label}</strong><small>{detail}</small></span>
+    </button>;
+}
+
+export function PhotoFilters({
+    selectedPhoto, currentFilter, onPick, onApplyAll,
+}: {
+    selectedPhoto: PhotoData | null;
+    currentFilter: FilterId;
+    onPick: (filter: FilterId) => void;
+    onApplyAll?: (filter: FilterId) => void;
+}) {
+    if (!selectedPhoto) {
+        return (
+            <div className="inspector-empty">
+                Select a photo to apply a filter.
+            </div>
+        );
+    }
+
+    return (
+        <InspectorSection title="Filters" action={onApplyAll && <button onClick={() => onApplyAll(currentFilter)} className="inspector-secondary-button">Apply to all</button>}>
+            <div className="grid grid-cols-4 gap-3">
+                {FILTER_OPTIONS.map((opt) => {
+                    const isSelected = opt.id === currentFilter;
+                    const previewEdits: PhotoEdits = { ...DEFAULT_EDITS, filter: opt.id };
+                    return (
+                        <button
+                            key={opt.id}
+                            onClick={() => onPick(opt.id)}
+                            aria-pressed={isSelected}
+                            className={`group flex flex-col items-center gap-1 transition-transform ${isSelected ? 'scale-[1.04]' : ''}`}
+                        >
+                            <div className={`relative aspect-square w-full overflow-hidden rounded-lg bg-slate-200 dark:bg-slate-700
+                                ${isSelected ? 'ring-2 ring-blue-500' : 'ring-1 ring-slate-300 group-hover:ring-slate-500 dark:ring-slate-700'}`}>
+                                <div className="absolute inset-0" style={{ filter: editsToCssFilter(previewEdits) }}>
+                                    <Image src={selectedPhoto.previewUrl} alt="" fill unoptimized className="object-cover" sizes="80px" />
+                                </div>
+                            </div>
+                            <span className={`text-[11px] ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>{opt.label}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </InspectorSection>
+    );
+}
+
+
+export function PhotoFit({ value, onChange }: { value: PhotoEdits['fitMode']; onChange: (fit: PhotoEdits['fitMode']) => void }) {
+    return <div className="grid grid-cols-2 gap-2" role="group" aria-label="Photo fit">
+        {([{ id: 'cover', label: 'Fill', detail: 'Fill the frame' }, { id: 'contain', label: 'Fit', detail: 'Show full photo' }] as const)
+            .map(option => <button key={option.id} className="inspector-choice" type="button"
+                aria-pressed={value === option.id} onClick={() => onChange(option.id)}>
+                <strong>{option.label}</strong><small>{option.detail}</small>
+            </button>)}
+    </div>;
+}
+
+export function LayoutChoice({ name, selected, frames, onClick }: {
+    name: string; selected: boolean; frames: { x: number; y: number; width: number; height: number }[]; onClick: () => void;
+}) {
+    return <button type="button" className="inspector-choice inspector-layout" aria-pressed={selected}
+        aria-label={name} title={name} onClick={onClick}>
+        <span className="inspector-layout-diagram" aria-hidden="true">
+            {frames.map((frame, index) => <i key={index} style={{
+                left: `${frame.x}%`, top: `${frame.y}%`, width: `${frame.width}%`, height: `${frame.height}%`,
+            }} />)}
+        </span>
+        <span className="inspector-layout-name">{name}</span>
+    </button>;
 }
