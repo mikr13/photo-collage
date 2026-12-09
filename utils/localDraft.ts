@@ -31,7 +31,8 @@ interface StoredDraft extends Omit<DraftState, 'photos' | 'assignments' | 'edits
   style: Omit<CollageStyle, 'backgroundImage'> & { backgroundImage?: { assetId: string; edits: PhotoEdits } };
 }
 interface RecordData { version: 1; revision: number; draft: StoredDraft | null }
-interface Asset { id: string; blob: Blob; name: string; lastModified: number; width?: number; height?: number }
+interface AssetMetadata { id: string; name: string; lastModified: number; width?: number; height?: number }
+type Asset = AssetMetadata & ({ blob: Blob } | { bytes: ArrayBuffer; type: string });
 
 export class DraftConflictError extends Error {}
 export class DraftFormatError extends Error {}
@@ -55,7 +56,7 @@ function assetIds(draft: StoredDraft | null): string[] {
   return draft ? [...draft.photos, ...(draft.style.backgroundImage ? [draft.style.backgroundImage.assetId] : [])] : [];
 }
 
-// One transaction commits metadata and new image blobs together. Existing blobs
+// One transaction commits metadata and new image assets together. Existing assets
 // are reused across edits, so dragging a photo does not rewrite every image.
 export class LocalDraftStore {
   private db: IDBDatabase;
@@ -68,9 +69,8 @@ export class LocalDraftStore {
 
   static open(): Promise<LocalDraftStore> {
     return new Promise((resolve, reject) => {
-      // Bump the database version to retire connections from the initial
-      // autosave release; those clients must not write during restoration.
-      const request = indexedDB.open('photo-collage-local', 3);
+      // Retire writers that only understand Blob assets. Existing assets stay readable.
+      const request = indexedDB.open('photo-collage-local', 4);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains('draft')) request.result.createObjectStore('draft');
         if (!request.result.objectStoreNames.contains('assets')) request.result.createObjectStore('assets', { keyPath: 'id' });
@@ -124,14 +124,19 @@ export class LocalDraftStore {
     const edits = new Map(value.edits.map(([id, edit]) => [id, validateEdits(edit)]));
     if (style.backgroundImage) validateEdits(style.backgroundImage.edits);
     const byId = new Map(assets.map((asset) => [asset.id, asset]));
-    for (const id of assetIds(value)) {
+    const files = new Map<string, File>();
+    for (const id of new Set(assetIds(value))) {
       const asset = byId.get(id);
-      requireValid(asset && asset.blob instanceof Blob && asset.blob.type.startsWith('image/')
-        && asset.blob.size > 0 && asset.blob.size <= 25 * 1024 * 1024 && typeof asset.name === 'string');
+      requireValid(asset && typeof asset.name === 'string');
+      const data = 'blob' in asset ? asset.blob : asset.bytes;
+      requireValid(data instanceof Blob || data instanceof ArrayBuffer);
+      const size = data instanceof Blob ? data.size : data.byteLength;
+      const type = 'blob' in asset ? asset.blob.type : asset.type;
+      requireValid(size > 0 && size <= 25 * 1024 * 1024 && typeof type === 'string' && type.startsWith('image/'));
+      files.set(id, new File([data], asset.name, { type, lastModified: asset.lastModified }));
     }
     const photo = (id: string): PhotoData => {
-      const asset = byId.get(id)!;
-      const file = new File([asset.blob], asset.name, { type: asset.blob.type, lastModified: asset.lastModified });
+      const file = files.get(id)!;
       this.ids.set(file, id);
       return { file, previewUrl: URL.createObjectURL(file) };
     };
@@ -198,18 +203,23 @@ export class LocalDraftStore {
 
   close() { void this.queue.then(() => this.db.close()); }
 
-  private commit(state: DraftState | null, allowClear: boolean): Promise<void> {
-    const newAssets: Asset[] = [];
+  private async commit(state: DraftState | null, allowClear: boolean): Promise<void> {
+    const pendingAssets = new Map<string, AssetMetadata & { file: File }>();
     const asset = (photo: PhotoData, details?: CarouselPhoto): string => {
       let id = this.ids.get(photo.file);
       if (!id) { id = details?.id ?? crypto.randomUUID(); this.ids.set(photo.file, id); }
-      if (!this.knownAssets.has(id)) newAssets.push({ id, blob: photo.file, name: photo.file.name, lastModified: photo.file.lastModified, width: details?.width, height: details?.height });
+      if (!this.knownAssets.has(id) && !pendingAssets.has(id)) pendingAssets.set(id, { id, file: photo.file, name: photo.file.name, lastModified: photo.file.lastModified, width: details?.width, height: details?.height });
       return id;
     };
     const draft: StoredDraft | null = state && state.photos.length ? {
       ...state, photos: state.photos.map(photo => asset(photo, photo)), assignments: [...state.assignments], edits: [...state.edits],
       style: { ...state.style, backgroundImage: state.style.backgroundImage ? { assetId: asset(state.style.backgroundImage.photo), edits: state.style.backgroundImage.edits } : undefined },
     } : null;
+    // WebKit private sessions can store bytes even when IndexedDB rejects Blob/File.
+    // Finish the file reads before opening the short-lived write transaction.
+    const newAssets: Asset[] = await Promise.all([...pendingAssets.values()].map(async ({ file, ...metadata }) => ({
+      ...metadata, type: file.type, bytes: await file.arrayBuffer(),
+    })));
     const nextAssets = new Set(assetIds(draft));
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction(['draft', 'assets'], 'readwrite', { durability: 'strict' });

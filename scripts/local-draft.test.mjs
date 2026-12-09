@@ -97,7 +97,17 @@ await writer.save(project);
 await writer.save({ ...project, mode: 'collage' });
 assert.equal(shared.writes, 20, 'switching format must not rewrite image blobs');
 assert.equal(shared.record.draft.carousel.photos, undefined);
+assert.ok(shared.assets.get(tray[0].id).bytes instanceof ArrayBuffer);
+// A draft edited after an upgrade can contain both old Blob assets and new byte assets.
+const { bytes, type, ...metadata } = shared.assets.get(tray[1].id);
+shared.assets.set(tray[1].id, { ...metadata, blob: new Blob([bytes], { type }) });
 const restored = await new LocalDraftStore(shared).load();
+for (const [i, photo] of restored.photos.entries()) {
+  assert.equal(photo.file.name, tray[i].file.name);
+  assert.equal(photo.file.type, tray[i].file.type);
+  assert.equal(photo.file.lastModified, tray[i].file.lastModified);
+  assert.equal(await photo.file.text(), 'pixels');
+}
 assert.equal(restored.mode, 'collage');
 assert.equal(restored.slideExportFormat, 'png');
 assert.equal(restored.carousel.slides, 5);

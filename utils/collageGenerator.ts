@@ -44,7 +44,7 @@ export const DEFAULT_COMPARISON_LABELS: ComparisonLabels = {
   right: 'After',
 };
 
-export type SaveResult = 'shared' | 'downloaded';
+export type SaveResult = 'shared' | 'downloaded' | 'canceled';
 
 export function getExportDimensions(aspect: number, width: number) {
   const longestEdge = Math.max(320, Math.min(4000, Math.round(width)));
@@ -327,6 +327,10 @@ export async function saveCollage(
         return 'shared';
       }
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        URL.revokeObjectURL(url);
+        return 'canceled';
+      }
       console.warn('Share failed, falling back to download:', error);
     }
   }

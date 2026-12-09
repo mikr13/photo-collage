@@ -393,6 +393,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
         exportOptions,
         comparisonLabels,
       );
+      if (result === 'canceled') return;
       trackProductEvent('export_completed', {
         format: exportOptions.format,
         width: exportOptions.width,
@@ -510,6 +511,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
   const carouselDocument = useMemo(() => ({ ...carousel, photos }), [carousel, photos]);
   const busy = isProcessing || isSaving || backgroundBusy;
   const navigateHome: NonNullable<React.ComponentProps<typeof Link>['onNavigate']> = event => {
+    setExportStatus('');
     if (window.location.pathname === '/') {
       event.preventDefault();
       window.location.hash = 'home';
@@ -567,7 +569,7 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
         </header>
         <div className="studio-body">
           {importNotice && <div role="alert" className="studio-notice">{importNotice}<button aria-label="Dismiss notice" onClick={() => setImportNotice(null)}><X size={16} /></button></div>}
-          {(isProcessing || exportStatus) && <p role="status" className="studio-progress">{isProcessing ? `Preparing photo ${Math.min(processingProgress.current + 1, processingProgress.total)} of ${processingProgress.total}…` : exportStatus}</p>}
+          {(isProcessing || (editing && exportStatus)) && <p role="status" className="studio-progress">{isProcessing ? `Preparing photo ${Math.min(processingProgress.current + 1, processingProgress.total)} of ${processingProgress.total}…` : exportStatus}</p>}
           {!editing ? <StudioStart mode={mode} modeSwitch={modeSwitch} workflow={initialWorkflow} onChoose={handleSelectPhotos} onNewProject={() => resetProject(initialWorkflow)} busy={busy} photoCount={photos.length} canAdd={photos.length < maxPhotos} /> :
             <div className="studio-canvas" data-tools-collapsed={toolsCollapsed} inert={(isProcessing || isSaving) ? true : undefined}>
               {mode === 'carousel'
