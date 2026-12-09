@@ -4,7 +4,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import {
-    ArrowLeft, Download, Loader2, RotateCcw, Repeat2,
+    RotateCcw, Repeat2,
     LayoutGrid, Sliders, Wand2, Palette, Crop,
     RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeftIcon, ArrowRightIcon,
     Check, Hand, ChevronDown, ChevronUp, PanelRightClose, PanelRightOpen,
@@ -27,11 +27,10 @@ import {
 
 import { PhotoData } from '@/types/photo';
 import type { ComparisonLabels, ExportOptions } from '@/utils/collageGenerator';
-import ThemeToggle from '@/components/ThemeToggle';
 import { InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
 
 interface CollageEditorProps {
-    draftControls?: React.ReactNode;
+    onBackgroundBusy: (busy: boolean) => void;
     photos: PhotoData[];
     templates: CollageTemplate[];
     selectedTemplate: CollageTemplate;
@@ -42,7 +41,6 @@ interface CollageEditorProps {
     outputAspectRatio: number | null;
     exportOptions: ExportOptions;
     comparisonLabels: ComparisonLabels;
-    isSaving: boolean;
     onTemplateSelect: (template: CollageTemplate) => void;
     onSlotClick: (slotId: string) => void;
     onSwapSlots: (slotA: string, slotB: string) => void;
@@ -53,8 +51,6 @@ interface CollageEditorProps {
     onSetAspectRatio: (ratio: number | null) => void;
     onUpdateExportOptions: (updates: Partial<ExportOptions>) => void;
     onUpdateComparisonLabels: (updates: Partial<ComparisonLabels>) => void;
-    onSave: () => void;
-    onCancel: () => void;
 }
 
 type Tab = 'layouts' | 'adjust' | 'filters' | 'format' | 'style';
@@ -63,7 +59,7 @@ const PREVIEW_REFERENCE_WIDTH = 448;
 const BACKGROUND_SLOT: SlotPosition = { id: 'background', x: 0, y: 0, width: 100, height: 100 };
 
 export default function CollageEditor({
-    draftControls,
+    onBackgroundBusy,
     photos,
     templates,
     selectedTemplate,
@@ -74,7 +70,6 @@ export default function CollageEditor({
     outputAspectRatio,
     exportOptions,
     comparisonLabels,
-    isSaving,
     onTemplateSelect,
     onSlotClick,
     onSwapSlots,
@@ -85,8 +80,6 @@ export default function CollageEditor({
     onSetAspectRatio,
     onUpdateExportOptions,
     onUpdateComparisonLabels,
-    onSave,
-    onCancel,
 }: CollageEditorProps) {
     const [tab, setTab] = useState<Tab>('layouts');
     const [toolsCollapsed, setToolsCollapsed] = useState(false);
@@ -107,6 +100,7 @@ export default function CollageEditor({
         }
         backgroundBusyRef.current = true;
         setBackgroundBusy(true);
+        onBackgroundBusy(true);
         setBackgroundError(null);
         try {
             const compressed = await imageCompression(file, { maxSizeMB: 1.5, maxWidthOrHeight: 1920, useWebWorker: true, libURL: '/browser-image-compression.js' });
@@ -119,6 +113,7 @@ export default function CollageEditor({
         } finally {
             backgroundBusyRef.current = false;
             setBackgroundBusy(false);
+            onBackgroundBusy(false);
         }
     };
     // Slot currently "armed" to be swapped. Tapping another slot swaps them.
@@ -208,36 +203,8 @@ export default function CollageEditor({
     };
 
     return (
-        <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-slate-100 text-slate-950 transition-colors dark:bg-slate-950 dark:text-white"
+        <div className="editor-shell flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100 text-slate-950 transition-colors dark:bg-slate-950 dark:text-white"
             onKeyDown={(event) => { if (event.key === 'Escape' && backgroundSelected) { setBackgroundSelected(false); event.stopPropagation(); } }}>
-            <header className="app-safe-top flex shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/90">
-                <button
-                    onClick={onCancel}
-                    className="-ml-1 flex min-h-10 items-center gap-2 rounded-full px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
-                >
-                    <ArrowLeft className="h-5 w-5" />
-                    <span className="text-sm">Photos</span>
-                </button>
-
-                <div className="hidden text-center sm:block">
-                    <p className="text-sm font-semibold text-slate-950 dark:text-white">Edit collage</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{photos.length} photos · {availableTemplates.length} layouts</p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    {draftControls}
-                    <ThemeToggle />
-                    <button
-                        onClick={onSave}
-                        disabled={isSaving || backgroundBusy}
-                        className="flex min-h-10 items-center gap-2 rounded-full bg-blue-500 px-4 font-medium text-white transition hover:bg-blue-400 disabled:opacity-50 sm:px-5"
-                    >
-                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                        <span>{isSaving ? 'Saving...' : 'Save'}</span>
-                    </button>
-                </div>
-            </header>
-
             {swapSource && (
                 <div className="flex shrink-0 items-center justify-center gap-2 bg-amber-400 px-4 py-2.5 text-sm font-medium text-slate-950" role="status">
                     <Repeat2 className="h-4 w-4" />

@@ -1,13 +1,19 @@
 import type { PhotoData } from '@/types/photo';
 import { DEFAULT_EDITS, DEFAULT_STYLE, FILTER_OPTIONS, type PhotoEdits, type CollageStyle } from './photoEdits';
-import { TEMPLATES } from './templates';
+import { getDefaultTemplate, TEMPLATES } from './templates';
 import { DEFAULT_EXPORT_OPTIONS, DEFAULT_COMPARISON_LABELS, type ExportOptions, type ComparisonLabels } from './collageGenerator';
 import { getWorkflowConfig } from './workflows';
+
+import { EMPTY_CAROUSEL_SETTINGS, fitCarouselToPhotos, type CarouselPhoto, type CarouselSettings, type OutputMode } from './carousel';
+import { CarouselDraftStore, validateCarousel } from './carouselDraft';
 
 export interface DraftState {
   phase: 'home' | 'selection' | 'editor';
   workflowSlug: string;
-  photos: PhotoData[];
+  photos: CarouselPhoto[];
+  mode: OutputMode;
+  carousel: CarouselSettings;
+  slideExportFormat: 'jpeg' | 'png';
   templateId: string;
   assignments: Map<string, number>;
   edits: Map<string, PhotoEdits>;
@@ -25,7 +31,7 @@ interface StoredDraft extends Omit<DraftState, 'photos' | 'assignments' | 'edits
   style: Omit<CollageStyle, 'backgroundImage'> & { backgroundImage?: { assetId: string; edits: PhotoEdits } };
 }
 interface RecordData { version: 1; revision: number; draft: StoredDraft | null }
-interface Asset { id: string; blob: Blob; name: string; lastModified: number }
+interface Asset { id: string; blob: Blob; name: string; lastModified: number; width?: number; height?: number }
 
 export class DraftConflictError extends Error {}
 export class DraftFormatError extends Error {}
@@ -64,7 +70,7 @@ export class LocalDraftStore {
     return new Promise((resolve, reject) => {
       // Bump the database version to retire connections from the initial
       // autosave release; those clients must not write during restoration.
-      const request = indexedDB.open('photo-collage-local', 2);
+      const request = indexedDB.open('photo-collage-local', 3);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains('draft')) request.result.createObjectStore('draft');
         if (!request.result.objectStoreNames.contains('assets')) request.result.createObjectStore('assets', { keyPath: 'id' });
@@ -86,7 +92,7 @@ export class LocalDraftStore {
       tx.oncomplete = () => resolve({ record: draft.result, assets: assets.result });
       tx.onerror = tx.onabort = () => reject(tx.error);
     });
-    if (!record) return null;
+    if (!record) return this.importLegacyCarousel();
     requireValid(record.version === 1 && Number.isSafeInteger(record.revision) && record.revision >= 0);
     this.revision = record.revision;
     if (!record.draft) return null;
@@ -95,16 +101,16 @@ export class LocalDraftStore {
     requireValid(template && ['home', 'selection', 'editor'].includes(value.phase)
       && typeof value.workflowSlug === 'string'
       && getWorkflowConfig(value.workflowSlug).slug === value.workflowSlug
-      && Array.isArray(value.photos) && value.photos.length > 0 && value.photos.length <= 9
+      && Array.isArray(value.photos) && value.photos.length > 0 && value.photos.length <= 20
       && new Set(value.photos).size === value.photos.length
       && (value.phase !== 'editor' || template.slots.length === value.photos.length)
       && (value.aspectRatio === null || inRange(value.aspectRatio, .1, 10)));
     const slots = new Set(template.slots.map((slot) => slot.id));
-    requireValid(Array.isArray(value.assignments) && value.assignments.length <= 9
+    requireValid(Array.isArray(value.assignments) && value.assignments.length <= 20
       && value.assignments.every(([id, index]) => slots.has(id) && Number.isInteger(index) && index >= 0 && index < value.photos.length)
       && new Set(value.assignments.map(([id]) => id)).size === value.assignments.length
       && (value.phase !== 'editor' || value.assignments.length === template.slots.length)
-      && Array.isArray(value.edits) && value.edits.length <= 9 && value.edits.every(([id]) => slots.has(id))
+      && Array.isArray(value.edits) && value.edits.length <= 20 && value.edits.every(([id]) => slots.has(id))
       && (value.selectedSlot === null || slots.has(value.selectedSlot)));
     const style = value.style;
     requireValid(style && /^#[0-9a-f]{6}$/i.test(style.background)
@@ -129,13 +135,58 @@ export class LocalDraftStore {
       this.ids.set(file, id);
       return { file, previewUrl: URL.createObjectURL(file) };
     };
+    const mode = value.mode ?? 'collage';
+    requireValid(mode === 'collage' || mode === 'carousel');
+    const slideExportFormat = value.slideExportFormat ?? 'jpeg';
+    requireValid(['jpeg', 'png'].includes(slideExportFormat));
+    const photos = await Promise.all(value.photos.map(async id => {
+      const asset = byId.get(id)!;
+      const source = photo(id);
+      let { width, height } = asset;
+      if (!width || !height) {
+        const image = new Image();
+        image.src = source.previewUrl;
+        try { await image.decode(); width = image.naturalWidth; height = image.naturalHeight; }
+        catch { width = height = 1; }
+      }
+      return { ...source, id, width, height };
+    }));
+    const carousel = value.carousel ?? fitCarouselToPhotos(EMPTY_CAROUSEL_SETTINGS, photos);
+    try { validateCarousel({ ...carousel, photos }); }
+    catch (error) { photos.forEach(p => URL.revokeObjectURL(p.previewUrl)); throw error; }
     this.knownAssets = new Set(assetIds(value));
+    const needsLayout = value.assignments.length !== photos.length || template.slots.length !== photos.length;
+    const restoredTemplate = needsLayout ? getDefaultTemplate(photos.length) : template;
     return {
-      ...value, photos: value.photos.map(photo), assignments: new Map(value.assignments), edits,
+      ...value, phase: 'editor', templateId: restoredTemplate.id, selectedSlot: needsLayout ? null : value.selectedSlot, mode, carousel, slideExportFormat, photos, assignments: needsLayout ? new Map(restoredTemplate.slots.map((s, i) => [s.id, i])) : new Map(value.assignments), edits: needsLayout ? new Map() : edits,
       style: { ...DEFAULT_STYLE, ...style, outerCornerRadius: style.outerCornerRadius ?? style.cornerRadius,
         backgroundImage: style.backgroundImage ? { photo: photo(style.backgroundImage.assetId), edits: style.backgroundImage.edits } : undefined },
       exportOptions: { ...DEFAULT_EXPORT_OPTIONS, ...value.exportOptions }, labels: { ...DEFAULT_COMPARISON_LABELS, ...value.labels },
     };
+  }
+
+  // Only an untouched workspace adopts the former standalone preview draft.
+  // A deletion tombstone prevents an old project from reappearing.
+  private async importLegacyCarousel(): Promise<DraftState | null> {
+    if (indexedDB.databases) {
+      const databases = await indexedDB.databases();
+      if (!databases.some(db => db.name === 'photo-collage-carousel')) return null;
+    }
+    const legacy = await CarouselDraftStore.open();
+    try {
+      const doc = await legacy.load();
+      if (!doc?.photos.length) return null;
+      const { photos, ...carousel } = doc;
+      const template = getDefaultTemplate(photos.length);
+      const draft: DraftState = {
+        phase: 'editor', workflowSlug: '', mode: 'carousel', photos, carousel,
+        slideExportFormat: 'jpeg', templateId: template.id, assignments: new Map(template.slots.map((s, i) => [s.id, i])),
+        selectedSlot: null, edits: new Map(), style: DEFAULT_STYLE, aspectRatio: null,
+        exportOptions: DEFAULT_EXPORT_OPTIONS, labels: DEFAULT_COMPARISON_LABELS,
+      };
+      await this.save(draft);
+      return draft;
+    } finally { legacy.close(); }
   }
 
   save(state: DraftState | null, allowClear = false): Promise<void> {
@@ -149,14 +200,14 @@ export class LocalDraftStore {
 
   private commit(state: DraftState | null, allowClear: boolean): Promise<void> {
     const newAssets: Asset[] = [];
-    const asset = (photo: PhotoData): string => {
+    const asset = (photo: PhotoData, details?: CarouselPhoto): string => {
       let id = this.ids.get(photo.file);
-      if (!id) { id = crypto.randomUUID(); this.ids.set(photo.file, id); }
-      if (!this.knownAssets.has(id)) newAssets.push({ id, blob: photo.file, name: photo.file.name, lastModified: photo.file.lastModified });
+      if (!id) { id = details?.id ?? crypto.randomUUID(); this.ids.set(photo.file, id); }
+      if (!this.knownAssets.has(id)) newAssets.push({ id, blob: photo.file, name: photo.file.name, lastModified: photo.file.lastModified, width: details?.width, height: details?.height });
       return id;
     };
     const draft: StoredDraft | null = state && state.photos.length ? {
-      ...state, photos: state.photos.map(asset), assignments: [...state.assignments], edits: [...state.edits],
+      ...state, photos: state.photos.map(photo => asset(photo, photo)), assignments: [...state.assignments], edits: [...state.edits],
       style: { ...state.style, backgroundImage: state.style.backgroundImage ? { assetId: asset(state.style.backgroundImage.photo), edits: state.style.backgroundImage.edits } : undefined },
     } : null;
     const nextAssets = new Set(assetIds(draft));

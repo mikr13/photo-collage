@@ -19,6 +19,20 @@ export interface CollageTemplate {
     style?: 'clean' | 'polaroid' | 'rounded' | 'artistic';
 }
 
+// Balance the last row so every imported photo has a full tile.
+function contactSheet(count: number): CollageTemplate {
+    const rows = Math.ceil(Math.sqrt(count));
+    const slots: SlotPosition[] = [];
+    for (let row = 0; row < rows; row++) {
+        const columns = Math.floor(count / rows) + (row < count % rows ? 1 : 0);
+        for (let column = 0; column < columns; column++) {
+            slots.push({ id: `cell-${slots.length + 1}`, x: column * 100 / columns,
+                y: row * 100 / rows, width: 100 / columns, height: 100 / rows });
+        }
+    }
+    return { id: `sheet-${count}`, name: count === 1 ? 'Full frame' : 'Contact sheet', slots, aspectRatio: 1 };
+}
+
 // Template definitions - organized by photo count
 export const TEMPLATES: CollageTemplate[] = [
     // ==================== 2 PHOTOS ====================
@@ -669,6 +683,8 @@ export const TEMPLATES: CollageTemplate[] = [
             { id: 's9', x: 50, y: 66.66, width: 50, height: 33.34 },
         ],
     },
+    contactSheet(1),
+    ...Array.from({ length: 11 }, (_, i) => contactSheet(i + 10)),
 ];
 
 /**

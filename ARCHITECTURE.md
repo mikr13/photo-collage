@@ -40,8 +40,8 @@ photo-collage/
 │   ├── globals.css         # Global styles
 │   └── favicon.ico         # App favicon
 ├── components/             # React components
-│   ├── HomePage.tsx        # Landing/welcome screen
-│   ├── PhotoSelection.tsx  # Photo picker & grid
+│   ├── HomePage.tsx     # Empty workspace and format preview
+│   ├── PhotoSelection.tsx   # Shared photo tray
 │   ├── CollageEditor.tsx   # Collage layout editor
 │   └── InstallPrompt.tsx   # PWA install prompt
 ├── utils/                  # Utility functions
@@ -64,25 +64,11 @@ photo-collage/
 
 ## Application Flow
 
-The app operates as a **three-phase state machine**:
-
-```
-┌──────────┐    Select    ┌─────────────┐    Group It    ┌──────────┐
-│   Home   │ ──────────▶ │  Selection  │ ────────────▶ │  Editor  │
-└──────────┘    Photos    └─────────────┘                └──────────┘
-                                │                             │
-                                │◀────── Cancel ──────────────┘
-```
-
-| Phase | Component | Description |
-|-------|-----------|-------------|
-| `home` | `HomePage.tsx` | Welcome screen with "Select Photos" CTA |
-| `selection` | `PhotoSelection.tsx` | Photo picker with add/remove functionality |
-| `editor` | `CollageEditor.tsx` | Template selection, photo arrangement, save |
-
-The selection phase accepts both the system file picker and desktop drag-and-drop. The editor
-keeps its touch-first bottom tool tray on small screens and uses a persistent right-side inspector
-on desktop so the canvas and controls remain visible together.
+The editor owns one project and one photo collection. The first import opens the canvas
+directly. A single photo defaults to a panorama and a set defaults to a collage. An explicit
+format choice or a dedicated collage workflow overrides that default. The format switch, shared
+photo tray, autosave and export action stay available while the canvas and inspector change.
+Collage templates and carousel frames retain their settings independently within the same draft.
 
 ---
 
@@ -90,8 +76,7 @@ on desktop so the canvas and controls remain visible together.
 
 ### Seamless panorama carousels
 
-`app/carousel/page.tsx` and `components/CarouselApp.tsx` provide an independent carousel workflow,
-linked from the home screen. Photos are arranged on a continuous panorama, then sliced into
+`components/CarouselEditor.tsx` renders the carousel canvas within the shared editor. Old links to `/carousel` redirect to the workspace. Photos are arranged on a continuous panorama, then sliced into
 1–20 slides in portrait (1080×1350), square (1080×1080), story (1080×1920), or landscape
 (1080×566) format. Flow, contact-sheet and hero layouts use normalized geometry across the whole
 panorama; frames can span cut lines. Reordering, shuffle, frame movement, crop/zoom/rotation,
@@ -105,11 +90,11 @@ exports are 1080px wide. `utils/zip.ts` packages already-compressed image bytes 
 archive with CRC checks and an ordered central directory. Export happens sequentially, with
 progress feedback, JPEG quality fallback and an explicit 8MB-per-slide limit.
 
-`hooks/useCarouselDraft.ts` and `utils/carouselDraft.ts` use the separate
-`photo-collage-carousel` IndexedDB database. Image blobs are written only when newly added;
-metadata and asset changes commit in one transaction. Restoration must commit before writes are
-enabled, schema validation fails without touching saved content, and revision checks prevent a
-stale window from overwriting a newer draft. The existing collage database is not modified.
+`hooks/useLocalDraft.ts` and `utils/localDraft.ts` persist both layouts and the active format in one
+IndexedDB transaction. Each photo blob is stored once. A restored collage receives carousel
+frames on first use. A fresh workspace can adopt a draft from the former standalone carousel
+preview. A deletion tombstone prevents it from returning after explicit deletion. Revision
+checks protect the draft if another window has saved more recently.
 
 The interaction reference was [Seamless](https://seamlessgram.vercel.app/), tested through photo
 import, auto-layout, swipe preview, reload/restore and ZIP download. Its downloaded two-slide
@@ -119,8 +104,8 @@ canvas and ordered-export workflow with original layouts/UI; it does not copy th
 
 ### 1. Image Compression
 - Uses `browser-image-compression` library
-- Settings: `maxSizeMB: 1.5`, `maxWidthOrHeight: 1920`, `useWebWorker: true`
-- Compresses up to three images concurrently to balance speed and memory use
+- Project photos: up to 3 MB and 4320 px on the longest edge; image backgrounds: up to 1.5 MB and 1920 px.
+- Prepares one photo at a time to limit peak memory.
 - Prevents app freeze when handling large images
 
 ### 2. Collage Templates
@@ -196,7 +181,7 @@ canvas and ordered-export workflow with original layouts/UI; it does not copy th
 - Editor state is managed in `components/PhotoCollageApp.tsx` and passed down as props.
 - `hooks/useLocalDraft.ts` restores and autosaves the current draft in IndexedDB through `utils/localDraft.ts`. Metadata and new image blobs commit atomically; unchanged blobs are reused. Restored files receive fresh object URLs. Revision checks protect against overwrites from another window, and failures leave the prior draft intact. No draft data is transmitted or synced.
 - Key state:
-  - `phase`: Current app phase (`home` | `selection` | `editor`)
+  - `mode`: Active output format (collage or carousel); an empty photo tray displays the import screen.
   - `photos`: Array of `PhotoData` objects with file & preview URL
   - `selectedTemplate`: Currently active collage template
   - `photoAssignments`: `Map<slotId, photoIndex>`

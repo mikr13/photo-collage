@@ -19,10 +19,26 @@ export interface CarouselDocument {
   name: string; format: CarouselFormat; slides: number; layout: CarouselLayout;
   background: string; gap: number; photos: CarouselPhoto[]; frames: CarouselFrame[];
 }
-export const EMPTY_CAROUSEL: CarouselDocument = {
+export type CarouselSettings = Omit<CarouselDocument, 'photos'>;
+export type OutputMode = 'collage' | 'carousel';
+
+export function fitCarouselToPhotos(settings: CarouselSettings, photos: CarouselPhoto[]): CarouselSettings {
+  const byId = new Map(photos.map(p => [p.id, p]));
+  const ordered: CarouselPhoto[] = [];
+  for (const frame of settings.frames) {
+    const existing = byId.get(frame.photoId);
+    if (existing) { ordered.push(existing); byId.delete(existing.id); }
+  }
+  const frames = layoutCarousel([...ordered, ...byId.values()], settings.layout);
+  const edits = new Map(settings.frames.map(frame => [frame.photoId, frame.edits]));
+  return { ...settings, frames: frames.map(frame => ({ ...frame, edits: edits.get(frame.photoId) ?? frame.edits })) };
+}
+
+export const EMPTY_CAROUSEL_SETTINGS: CarouselSettings = {
   name: 'My carousel', format: 'portrait', slides: 3, layout: 'flow',
-  background: '#f5f1e9', gap: 0, photos: [], frames: [],
+  background: '#f5f1e9', gap: 0, frames: [],
 };
+export const EMPTY_CAROUSEL: CarouselDocument = { ...EMPTY_CAROUSEL_SETTINGS, photos: [] };
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const carouselFormat = (id: CarouselFormat) => CAROUSEL_FORMATS.find(f => f.id === id)!;
 

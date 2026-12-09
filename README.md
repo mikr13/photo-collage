@@ -4,7 +4,7 @@
 
 ![Photo Collage](public/og-image.png)
 
-Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 2–9 photos into a clean, shareable collage — entirely in your browser. There is no account, no upload, and no server-side processing. Every pixel is loaded, edited, and exported locally.
+Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 1–20 photos into a collage or seamless swipeable carousel — entirely in your browser. There is no account, no upload, and no server-side processing. Every pixel is loaded, edited, and exported locally.
 
 ## ▶️ Try it free
 
@@ -22,7 +22,7 @@ Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 2–9 photos in
 
 ## Features
 
-- **Seamless carousels** — arrange up to 20 photos across 1–20 slides at `/carousel`, with panorama/contact-sheet/hero layouts, four formats, per-photo cropping and filters, undo/redo, swipe preview, and numbered JPEG/PNG ZIP exports. Carousel drafts autosave separately from regular collages.
+- **Seamless carousels** — spread one photo or a set across 1–20 slides using the editor’s format switch, with panorama/contact-sheet/hero layouts, four formats, per-photo cropping and filters, undo/redo, swipe preview, and numbered JPEG/PNG ZIP exports. Both formats share the same photo tray and local project.
 - **Layouts** — many templates for 2 through 9 photos, in `clean`, `polaroid`, `rounded`, and `artistic` styles.
 - **Per-photo editing** — pan, zoom, and rotate each slot; adjust brightness, contrast, saturation, and blur.
 - **Touch gestures** — drag to pan, pinch to zoom, long-press to arm a photo swap.
@@ -89,7 +89,7 @@ All variables are optional — the app runs with none set.
 
 ## How It Works
 
-Photo Collage is a three-phase client-side state machine — **Home → Selection → Editor** — with all state held in React (`components/PhotoCollageApp.tsx`). Selected images are compressed with `browser-image-compression`, arranged into a chosen template, edited per slot, and finally rendered to a `<canvas>` for export. Nothing is ever sent to a server.
+The workspace in `components/PhotoCollageApp.tsx` imports photos once and switches between collage and seamless carousel canvases. Both formats share the photo library and local autosave. Collages export as one image. Carousels export as a ZIP of ordered slides.
 
 For a deeper dive into the architecture, components, and rendering pipeline, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
