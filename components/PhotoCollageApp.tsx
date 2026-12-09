@@ -11,7 +11,7 @@ import ThemeToggle from './ThemeToggle';
 import InstallPrompt from './InstallPrompt';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Columns3, Download, LayoutGrid, Loader2, PanelRightClose, PanelRightOpen, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ArrowLeft, Columns3, Download, Github, LayoutGrid, Loader2, PanelRightClose, PanelRightOpen, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { EMPTY_CAROUSEL_SETTINGS, clamp, exportCarousel, fitCarouselToPhotos, type CarouselPhoto, type OutputMode } from '@/utils/carousel';
 import CollageEditor from '@/components/CollageEditor';
 import { TEMPLATES, CollageTemplate, getDefaultTemplate, getTemplatesForPhotoCount } from '@/utils/templates';
@@ -622,6 +622,14 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
               </aside>
             </div>}
         </div>
+        {!editing && (
+          <footer className="studio-footer">
+            <p>Customized by <a href="https://mikr13.com/" rel="author">Mihir Pandey</a></p>
+            <a className="studio-secondary" href="https://github.com/mikr13/photo-collage">
+              <Github size={16} aria-hidden="true" />GitHub
+            </a>
+          </footer>
+        )}
       </main>
       </div>
 
