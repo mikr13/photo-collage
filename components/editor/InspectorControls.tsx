@@ -18,6 +18,15 @@ export function InspectorSection({ title, description, action, children }: {
     </section>;
 }
 
+export function InspectorTextField({ label, value, maxLength, onChange }: {
+    label: string; value: string; maxLength: number; onChange: (value: string) => void;
+}) {
+    return <label className="inspector-field">
+        <span>{label}</span>
+        <input type="text" value={value} maxLength={maxLength} onChange={event => onChange(event.target.value)} />
+    </label>;
+}
+
 export function SliderRow({ label, value, min, max, step, unit, format, onChange }: {
     label: string; value: number; min: number; max: number; step: number; unit?: string;
     format?: (value: number) => string; onChange: (value: number) => void;
@@ -151,27 +160,15 @@ export function PhotoFilters({
 
     return (
         <InspectorSection title="Filters" action={onApplyAll && <button onClick={() => onApplyAll(currentFilter)} className="inspector-secondary-button">Apply to all</button>}>
-            <div className="grid grid-cols-4 gap-3">
-                {FILTER_OPTIONS.map((opt) => {
-                    const isSelected = opt.id === currentFilter;
-                    const previewEdits: PhotoEdits = { ...DEFAULT_EDITS, filter: opt.id };
-                    return (
-                        <button
-                            key={opt.id}
-                            onClick={() => onPick(opt.id)}
-                            aria-pressed={isSelected}
-                            className={`group flex flex-col items-center gap-1 transition-transform ${isSelected ? 'scale-[1.04]' : ''}`}
-                        >
-                            <div className={`relative aspect-square w-full overflow-hidden rounded-lg bg-slate-200 dark:bg-slate-700
-                                ${isSelected ? 'ring-2 ring-blue-500' : 'ring-1 ring-slate-300 group-hover:ring-slate-500 dark:ring-slate-700'}`}>
-                                <div className="absolute inset-0" style={{ filter: editsToCssFilter(previewEdits) }}>
-                                    <Image src={selectedPhoto.previewUrl} alt="" fill unoptimized className="object-cover" sizes="80px" />
-                                </div>
-                            </div>
-                            <span className={`text-[11px] ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>{opt.label}</span>
-                        </button>
-                    );
-                })}
+            <div className="inspector-layouts">
+                {FILTER_OPTIONS.map(option => <button key={option.id} type="button"
+                    className="inspector-choice inspector-layout" aria-pressed={option.id === currentFilter}
+                    onClick={() => onPick(option.id)}>
+                    <span className="inspector-filter-preview" style={{ filter: editsToCssFilter({ ...DEFAULT_EDITS, filter: option.id }) }}>
+                        <Image src={selectedPhoto.previewUrl} alt="" fill unoptimized className="object-cover" sizes="80px" />
+                    </span>
+                    <span className="inspector-layout-name">{option.label}</span>
+                </button>)}
             </div>
         </InspectorSection>
     );

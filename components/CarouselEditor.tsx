@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Grip, Maximize2, Minus, Move, Plus, Redo2, RotateCcw, Shuffle, Smartphone, Undo2, X } from 'lucide-react';
 import type { useCarouselHistory } from '@/hooks/useCarouselHistory';
-import { CanvasColor, ExportFormat, InspectorSection, LayerPicker, LayoutChoice, PhotoFit, PhotoFilters, RatioChoice, SliderRow } from './editor/InspectorControls';
+import { CanvasColor, ExportFormat, InspectorSection, InspectorTextField, LayerPicker, LayoutChoice, PhotoFit, PhotoFilters, RatioChoice, SliderRow } from './editor/InspectorControls';
 import { CAROUSEL_FORMATS, carouselFormat, clamp, drawCarouselSlide, layoutCarousel, loadCarouselImages, moveCarouselFrame, type CarouselDocument, type CarouselFrame, type CarouselLayout } from '@/utils/carousel';
 import { DEFAULT_EDITS, type PhotoEdits } from '@/utils/photoEdits';
 
@@ -182,7 +182,7 @@ export default function CarouselEditor({ tab, toolsHost, doc, history, selected,
           </InspectorSection>
           <InspectorSection title="Export">
             <ExportFormat value={exportFormat} onChange={setExportFormat} />
-            <label className="inspector-field">File name<input maxLength={80} value={doc.name} onChange={e => change({ ...settings, name: e.target.value }, false)} /></label>
+            <InspectorTextField label="File name" value={doc.name} maxLength={80} onChange={name => change({ ...settings, name }, false)} />
             <p className="inspector-detail">Each slide is 1080 px wide. The ZIP contains numbered images.</p>
           </InspectorSection>
         </>}

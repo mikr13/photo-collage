@@ -27,7 +27,7 @@ import { PhotoData } from '@/types/photo';
 import type { ComparisonLabels, ExportOptions } from '@/utils/collageGenerator';
 import { EditorStage } from './editor/EditorStage';
 import type { EditorTab } from './editor/InspectorTabs';
-import { ExportFormat, LayoutChoice, PhotoFit, PhotoFilters, RatioChoice, InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
+import { ExportFormat, LayoutChoice, PhotoFit, PhotoFilters, RatioChoice, InspectorSection, InspectorTextField, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
 
 interface CollageEditorProps {
     tab: EditorTab;
@@ -596,7 +596,7 @@ const EditableSlot = React.memo(function EditableSlot({
                 onKeyDown={handleKeyDown}
                 onContextMenu={handleContextMenu}
                 className={`relative w-full h-full overflow-hidden bg-slate-200 transition-all select-none cursor-pointer
-                    ${isSelected ? 'ring-4 ring-blue-500' : ''}
+                    ${isSelected ? 'ring-4 ring-(--accent)' : ''}
                     ${isSwapSource ? 'ring-4 ring-amber-400' : ''}
                     ${swapArmed ? 'ring-2 ring-amber-300/60' : ''}`}
                 style={{
@@ -808,46 +808,22 @@ function FormatTab({
                         </button>
                     ))}
                 </div>
-                <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">Longest edge of the final image. Higher resolutions use more memory.</p>
-                <p className="mt-2 text-[11px] leading-4 text-slate-500 dark:text-slate-400">PNG keeps rounded outer corners transparent. JPG fills them with white.</p>
+                <p className="inspector-detail">Longest edge of the final image. Higher resolutions use more memory.</p>
+                <p className="inspector-detail">PNG keeps rounded outer corners transparent. JPG fills them with white.</p>
             </InspectorSection>
 
-            <div className="inspector-section">
-                <label className="flex cursor-pointer items-center justify-between gap-4">
-                    <span>
-                        <span className="block text-sm font-semibold text-slate-800 dark:text-slate-200">Comparison labels</span>
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">Add labels to the first two photos</span>
-                    </span>
-                    <input
-                        type="checkbox"
-                        checked={comparisonLabels.enabled}
-                        onChange={(event) => onUpdateComparisonLabels({ enabled: event.target.checked })}
-                        className="h-5 w-5 accent-blue-500"
-                    />
-                </label>
-                {comparisonLabels.enabled && (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                        <label className="text-xs text-slate-500 dark:text-slate-400">
-                            First photo
-                            <input
-                                value={comparisonLabels.left}
-                                maxLength={24}
-                                onChange={(event) => onUpdateComparisonLabels({ left: event.target.value })}
-                                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                            />
-                        </label>
-                        <label className="text-xs text-slate-500 dark:text-slate-400">
-                            Second photo
-                            <input
-                                value={comparisonLabels.right}
-                                maxLength={24}
-                                onChange={(event) => onUpdateComparisonLabels({ right: event.target.value })}
-                                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                            />
-                        </label>
-                    </div>
-                )}
-            </div>
+            <InspectorSection title="Comparison labels" description="Add labels to the first two photos"
+                action={<label className="inspector-check">
+                    <input type="checkbox" aria-label="Comparison labels" checked={comparisonLabels.enabled}
+                        onChange={event => onUpdateComparisonLabels({ enabled: event.target.checked })} />
+                </label>}>
+                {comparisonLabels.enabled && <>
+                    <InspectorTextField label="First photo" maxLength={24} value={comparisonLabels.left}
+                        onChange={left => onUpdateComparisonLabels({ left })} />
+                    <InspectorTextField label="Second photo" maxLength={24} value={comparisonLabels.right}
+                        onChange={right => onUpdateComparisonLabels({ right })} />
+                </>}
+            </InspectorSection>
         </div>
     );
 }
