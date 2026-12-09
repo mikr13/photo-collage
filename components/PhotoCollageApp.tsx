@@ -625,8 +625,8 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
         {!editing && (
           <footer className="studio-footer">
             <p>Created with <span role="img" aria-label="love">❤️</span> by <a href="https://mikr13.com/" rel="author">Mihir Pandey</a></p>
-            <a className="studio-secondary" href="https://github.com/mikr13/photo-collage">
-              <Github size={16} aria-hidden="true" />GitHub
+            <a className="inline-grid size-11 place-items-center rounded-lg hover:bg-[var(--panel)]" href="https://github.com/mikr13/photo-collage" aria-label="GitHub repository" title="GitHub repository">
+              <Github size={22} aria-hidden="true" />
             </a>
           </footer>
         )}
