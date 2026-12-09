@@ -1,16 +1,20 @@
-import { ArrowUpRight, ImagePlus, LockKeyhole } from 'lucide-react';
+import { useRef } from 'react';
+import { ArrowUpRight, ImagePlus, LockKeyhole, Plus } from 'lucide-react';
 import type { OutputMode } from '@/utils/carousel';
 import type { WorkflowConfig } from '@/utils/workflows';
 
-export default function StudioStart({ mode, workflow, onChoose, busy, photoCount, canAdd }: {
+export default function StudioStart({ mode, workflow, onChoose, busy, photoCount, canAdd, onNewProject }: {
   mode: OutputMode;
   workflow: WorkflowConfig;
   onChoose: () => void;
   busy: boolean;
   photoCount: number;
   canAdd: boolean;
+  onNewProject: () => void;
 }) {
   const panorama = mode === 'carousel';
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLButtonElement>(null);
   return <section className="studio-intro">
     <div className="studio-intro-copy">
       <h1>{panorama ? <>One photo.<br />Every swipe.</> : workflow.slug ? workflow.title : <>Your photos,<br />in one frame.</>}</h1>
@@ -18,12 +22,27 @@ export default function StudioStart({ mode, workflow, onChoose, busy, photoCount
         ? 'Stretch a photo across slides, or arrange a whole set into a panorama. Preview the swipe and export each slice in order.'
         : workflow.slug ? workflow.description : 'Start with a set for a collage, or one photo for a swipeable panorama. Switch formats anytime with the same photos.'}</p>
       <div className="studio-start-actions">
-        {photoCount > 0 && <a className="studio-primary studio-import" href="#editor">Resume project<ArrowUpRight size={17} /></a>}
-        {canAdd && <button className={photoCount ? 'studio-add' : 'studio-primary studio-import'} onClick={onChoose} disabled={busy}>
-          <ImagePlus size={19} />{photoCount ? 'Add photos' : 'Choose photos'}
-        </button>}
+        {photoCount > 0 ? <>
+          <a className="studio-primary studio-import" href="#editor">Resume project<ArrowUpRight size={17} /></a>
+          <button className="studio-secondary" onClick={() => confirmation.current?.showModal()} disabled={busy}><Plus size={17} />New project</button>
+        </> : <button ref={chooser} className="studio-primary studio-import" onClick={onChoose} disabled={busy}><ImagePlus size={19} />Choose photos</button>}
       </div>
-      <small>{photoCount ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} in your project` : 'or drop images anywhere on this page'}</small>
+      {photoCount > 0 ? <div className="studio-draft-summary">
+        <small>{photoCount} {photoCount === 1 ? 'photo' : 'photos'} in your project</small>
+        {canAdd && <button className="studio-add" onClick={onChoose} disabled={busy}>Add photos</button>}
+      </div> : <small>or drop images anywhere on this page</small>}
+      <dialog ref={confirmation} className="studio-confirm" aria-labelledby="new-project-title" aria-describedby="new-project-warning">
+        <h2 id="new-project-title">Start a new project?</h2>
+        <p id="new-project-warning">Starting fresh will permanently discard this local draft, including its collage and carousel edits. Your original photos stay on your device.</p>
+        <div className="studio-confirm-actions">
+          <button type="button" autoFocus className="studio-secondary" onClick={() => confirmation.current?.close()}>Cancel</button>
+          <button type="button" className="studio-primary" onClick={() => {
+            confirmation.current?.close();
+            onNewProject();
+            requestAnimationFrame(() => chooser.current?.focus());
+          }}>Discard draft and start</button>
+        </div>
+      </dialog>
       <div className="studio-private"><LockKeyhole size={14} />Free · On-device · No account</div>
     </div>
     <figure className="studio-example">

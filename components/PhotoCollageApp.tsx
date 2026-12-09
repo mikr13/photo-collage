@@ -10,7 +10,7 @@ import ThemeToggle from './ThemeToggle';
 import InstallPrompt from './InstallPrompt';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Columns3, Download, LayoutGrid, Loader2, X } from 'lucide-react';
+import { ArrowLeft, Columns3, Download, LayoutGrid, Loader2, PanelRightClose, PanelRightOpen, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { EMPTY_CAROUSEL_SETTINGS, clamp, exportCarousel, fitCarouselToPhotos, type CarouselPhoto, type OutputMode } from '@/utils/carousel';
 import CollageEditor from '@/components/CollageEditor';
 import { TEMPLATES, CollageTemplate, getDefaultTemplate, getTemplatesForPhotoCount } from '@/utils/templates';
@@ -59,6 +59,8 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
   const maxPhotos = workflow.photoCount ?? MAX_PHOTOS;
   const [mode, setMode] = useState<OutputMode>('collage');
   const modeChosen = useRef(false);
+  const [toolsCollapsed, setToolsCollapsed] = useState(false);
+  const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const carouselHistory = useCarouselHistory();
   const { settings: carousel, reset: resetCarousel } = carouselHistory;
   const [selectedFrame, setSelectedFrame] = useState<string | null>(null);
@@ -413,7 +415,8 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
     }
   }, [photos, photoAssignments, selectedTemplate, slotEdits, collageStyle, outputAspectRatio, exportOptions, comparisonLabels, workflow.slug]);
 
-  const resetProject = () => {
+  const resetProject = (nextWorkflow = workflow) => {
+    setWorkflow(nextWorkflow);
     requestDraftClear();
     if (isEditorLocation()) window.location.replace('#home');
     photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
@@ -423,11 +426,13 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
     setSlotEdits(new Map());
     setCollageStyle(DEFAULT_STYLE);
     setSelectedTemplate(TEMPLATES[0]);
-    setOutputAspectRatio(workflow.outputAspectRatio);
+    setOutputAspectRatio(nextWorkflow.outputAspectRatio);
     setExportOptions(DEFAULT_EXPORT_OPTIONS);
-    setComparisonLabels({ ...DEFAULT_COMPARISON_LABELS, enabled: workflow.comparisonLabels });
+    setComparisonLabels({ ...DEFAULT_COMPARISON_LABELS, enabled: nextWorkflow.comparisonLabels });
     setSelectedSlot(null);
     setShowExportFeedback(false);
+    feedbackShownRef.current = false;
+    setToolsCollapsed(false);
     resetCarousel(EMPTY_CAROUSEL_SETTINGS);
     setMode('collage');
     setSelectedFrame(null);
@@ -518,6 +523,13 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
   const draftControls = <DraftStatus saving={autosave.saving} error={autosave.error} blocked={autosave.blocked}
     hasPhotos={photos.length > 0} onRetry={autosave.retry} onDelete={handleDeleteDraft} />;
 
+  const modeSwitch = (
+    <div className="studio-formats" role="group" aria-label="Output format">
+      <button disabled={busy} aria-pressed={mode === 'collage'} onClick={() => chooseMode('collage')}><LayoutGrid size={17} />Collage</button>
+      <button aria-label="Seamless carousel" disabled={busy} aria-pressed={mode === 'carousel'} onClick={() => chooseMode('carousel')}><Columns3 size={17} aria-hidden="true" />{editing ? 'Carousel' : 'Seamless carousel'}</button>
+    </div>
+  );
+
   return (
     <>
       <div
@@ -538,7 +550,10 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
         onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
         onDrop={event => { event.preventDefault(); if (!busy) void processFiles(Array.from(event.dataTransfer.files)); }}>
         <header id="home" className="studio-header">
-          <Link href="/#home" onNavigate={navigateHome} aria-label="Photo Collage home" className="studio-brand"><Image src="/icon-rounded.svg" width={32} height={32} alt="" />{APP_NAME}</Link>
+          <div className="studio-header-leading">
+            {editing && <Link href="/#home" onNavigate={navigateHome} aria-label="Back to home" title="Back to home" className="studio-home"><ArrowLeft size={19} aria-hidden="true" /></Link>}
+            <Link href="/#home" onNavigate={navigateHome} aria-label="Photo Collage home" className="studio-brand"><Image src="/icon-rounded.svg" width={32} height={32} alt="" /><span>{APP_NAME}</span></Link>
+          </div>
           <div className="studio-header-actions"><div inert={busy ? true : undefined}>{draftControls}</div><InstallPrompt /><ThemeToggle />
             {!editing && <Link href="/privacy" className="studio-link">Privacy</Link>}
             {editing && <button className="studio-primary" disabled={busy} onClick={mode === 'carousel' ? handleSlideExport : handleSave}>
@@ -548,28 +563,16 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
           </div>
         </header>
         <div className="studio-body">
-          <div className="studio-navigation">
-            {editing && <Link href="/#home" onNavigate={navigateHome} className="studio-home"><ArrowLeft size={16} aria-hidden="true" />Home</Link>}
-            <div className="studio-formats" role="group" aria-label="Output format">
-              <button disabled={busy} aria-pressed={mode === 'collage'} onClick={() => chooseMode('collage')}><LayoutGrid size={17} />Collage</button>
-              <button disabled={busy} aria-pressed={mode === 'carousel'} onClick={() => chooseMode('carousel')}><Columns3 size={17} />Seamless carousel</button>
-            </div>
-          </div>
+          {!editing && <div className="studio-navigation">{modeSwitch}</div>}
           {importNotice && <div role="alert" className="studio-notice">{importNotice}<button aria-label="Dismiss notice" onClick={() => setImportNotice(null)}><X size={16} /></button></div>}
           {(isProcessing || exportStatus) && <p role="status" className="studio-progress">{isProcessing ? `Preparing photo ${Math.min(processingProgress.current + 1, processingProgress.total)} of ${processingProgress.total}…` : exportStatus}</p>}
-          {!editing ? <StudioStart mode={mode} workflow={initialWorkflow} onChoose={handleSelectPhotos} busy={busy} photoCount={photos.length} canAdd={photos.length < maxPhotos} /> : <>
-            <ProjectPhotos photos={photos} busy={busy} canAdd={photos.length < maxPhotos}
-              selectedId={mode === 'carousel' ? selectedFrame : photos[photoAssignments.get(selectedSlot ?? '') ?? -1]?.id}
-              onSelect={photo => {
-                if (mode === 'carousel') setSelectedFrame(photo.id);
-                else setSelectedSlot(selectedTemplate.slots.find(s => photos[photoAssignments.get(s.id) ?? -1]?.id === photo.id)?.id ?? null);
-              }}
-              onRemove={handleRemovePhoto} onAdd={handleSelectPhotos} />
-            <div className="studio-canvas" inert={(isProcessing || isSaving) ? true : undefined}>
-            {mode === 'carousel'
-              ? <CarouselEditor key={photos.map(p => p.id).join(':')} doc={carouselDocument} history={carouselHistory}
+          {!editing ? <StudioStart mode={mode} workflow={initialWorkflow} onChoose={handleSelectPhotos} onNewProject={() => resetProject(initialWorkflow)} busy={busy} photoCount={photos.length} canAdd={photos.length < maxPhotos} /> :
+            <div className="studio-canvas" data-tools-collapsed={toolsCollapsed} inert={(isProcessing || isSaving) ? true : undefined}>
+              {mode === 'carousel'
+                ? <CarouselEditor toolsHost={toolsHost} key={photos.map(p => p.id).join(':')} doc={carouselDocument} history={carouselHistory}
                   selected={selectedFrame} setSelected={setSelectedFrame} exportFormat={slideExportFormat} setExportFormat={setSlideExportFormat} />
-              : <CollageEditor
+                : <CollageEditor
+                  toolsHost={toolsHost}
                   onBackgroundBusy={setBackgroundBusy}
                   photos={photos}
                   templates={editorTemplates}
@@ -592,8 +595,28 @@ export default function PhotoCollageApp({ workflow: initialWorkflow = DEFAULT_WO
                   onUpdateExportOptions={handleUpdateExportOptions}
                   onUpdateComparisonLabels={handleUpdateComparisonLabels}
                 />}
-            </div>
-          </>}
+              <aside className="studio-inspector editor-inspector" aria-label="Project controls">
+                <div className="studio-inspector-bar">
+                  {modeSwitch}
+                  <button type="button" className="studio-fold" onClick={() => setToolsCollapsed(value => !value)}
+                    aria-expanded={!toolsCollapsed} aria-controls="studio-tools" aria-label={toolsCollapsed ? 'Show editor tools' : 'Hide editor tools'}
+                    title={toolsCollapsed ? 'Show editor tools' : 'Hide editor tools'}>
+                    {toolsCollapsed ? <PanelRightOpen className="fold-horizontal" size={17} /> : <PanelRightClose className="fold-horizontal" size={17} />}
+                    {toolsCollapsed ? <ChevronUp className="fold-vertical" size={18} /> : <ChevronDown className="fold-vertical" size={18} />}
+                  </button>
+                </div>
+                <div id="studio-tools" className="studio-tools-scroll" hidden={toolsCollapsed}>
+                  <ProjectPhotos photos={photos} busy={busy} canAdd={photos.length < maxPhotos}
+                    selectedId={mode === 'carousel' ? selectedFrame : photos[photoAssignments.get(selectedSlot ?? '') ?? -1]?.id}
+                    onSelect={photo => {
+                      if (mode === 'carousel') setSelectedFrame(photo.id);
+                      else setSelectedSlot(selectedTemplate.slots.find(s => photos[photoAssignments.get(s.id) ?? -1]?.id === photo.id)?.id ?? null);
+                    }}
+                    onRemove={handleRemovePhoto} onAdd={handleSelectPhotos} />
+                  <div ref={setToolsHost} />
+                </div>
+              </aside>
+            </div>}
         </div>
       </main>
       </div>

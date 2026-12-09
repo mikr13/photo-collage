@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { Images, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import type { CarouselPhoto } from '@/utils/carousel';
 
 export default function ProjectPhotos({ photos, selectedId, busy, canAdd, onSelect, onRemove, onAdd }: {
@@ -13,7 +13,10 @@ export default function ProjectPhotos({ photos, selectedId, busy, canAdd, onSele
 }) {
   return (
     <section className="studio-library" aria-label="Project photos">
-      <div className="studio-library-label"><Images size={16} /><span>{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span></div>
+      <div className="studio-library-heading">
+        <h2>Photos <span>{photos.length}</span></h2>
+        {canAdd && <button className="studio-add" onClick={onAdd} disabled={busy} aria-label="Add photos"><Plus size={15} />Add</button>}
+      </div>
       <div className="studio-thumbnails">
         {photos.map((photo, index) => {
           const selected = selectedId === photo.id;
@@ -26,7 +29,6 @@ export default function ProjectPhotos({ photos, selectedId, busy, canAdd, onSele
           </div>;
         })}
       </div>
-      {canAdd && <button className="studio-add" onClick={onAdd} disabled={busy}><Plus size={16} />Add photos</button>}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Grip, Maximize2, Minus, Move, Plus, Redo2, RotateCcw, Shuffle, Smartphone, Undo2, X } from 'lucide-react';
 import type { useCarouselHistory } from '@/hooks/useCarouselHistory';
@@ -44,6 +45,7 @@ function Preview({ doc, images, onClose }: { doc: CarouselDocument; images: Map<
 }
 
 interface CarouselEditorProps {
+  toolsHost: HTMLDivElement | null;
   doc: CarouselDocument;
   history: ReturnType<typeof useCarouselHistory>;
   selected: string | null;
@@ -52,7 +54,7 @@ interface CarouselEditorProps {
   setExportFormat: (format: 'jpeg' | 'png') => void;
 }
 
-export default function CarouselEditor({ doc, history, selected, setSelected, exportFormat, setExportFormat }: CarouselEditorProps) {
+export default function CarouselEditor({ toolsHost, doc, history, selected, setSelected, exportFormat, setExportFormat }: CarouselEditorProps) {
   const [images, setImages] = useState<Map<string, HTMLImageElement>>(new Map());
   const [moving, setMoving] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -105,7 +107,6 @@ export default function CarouselEditor({ doc, history, selected, setSelected, ex
   }, [doc.slides, doc.photos.length, fitAll]);
 
   return <div className="carousel-app" data-testid="carousel-editor">
-    <div className="carousel-workspace" >
       <section className="carousel-workbench" aria-label="Panorama editor">
         <div className="carousel-toolbar"><div className="flex items-center gap-1"><button className="carousel-icon" aria-label="Undo" disabled={!canUndo} onClick={undo}><Undo2 size={17} /></button><button className="carousel-icon" aria-label="Redo" disabled={!canRedo} onClick={redo}><Redo2 size={17} /></button><button className="carousel-icon" title="Fit all slides" aria-label="Fit all slides" aria-pressed={fitAll} onClick={() => setFitAll(!fitAll)}><Maximize2 size={16} /></button><span className="carousel-toolbar-divider" /><button className="carousel-button" disabled={!doc.photos.length || !imagesReady} onClick={() => setPreview(true)}><Smartphone size={15} /> Swipe preview</button></div><span className="carousel-dimensions">{doc.slides} slides · {format.width} × {format.height}</span></div>
         {imageError && <p role="alert" className="studio-notice">{imageError}</p>}
@@ -135,7 +136,7 @@ export default function CarouselEditor({ doc, history, selected, setSelected, ex
             </div>
           </div>
       </section>
-      <aside className="carousel-inspector editor-inspector" aria-label="Carousel controls">
+      {toolsHost && createPortal(<div className="carousel-inspector" role="group" aria-label="Carousel controls">
         <InspectorSection title="Slide setup" description="Each cut marks the start of the next slide.">
           <div className="carousel-formats" role="group" aria-label="Slide format">{CAROUSEL_FORMATS.map(f => <button key={f.id} aria-pressed={doc.format === f.id} onClick={() => change({ ...settings, format: f.id })}><span className="carousel-format-icon" style={{ aspectRatio: `${f.width}/${f.height}` }} /><strong>{f.name}</strong><small>{f.label}</small></button>)}</div>
           <div className="carousel-slide-count"><span>Slides</span><div><button className="carousel-icon" disabled={doc.slides === 1} onClick={() => change({ ...settings, slides: doc.slides - 1 })} aria-label="Remove slide"><Minus size={15} /></button><input aria-label="Slide count" type="number" min={1} max={20} value={doc.slides} onChange={e => { const n = e.target.valueAsNumber; if (Number.isInteger(n)) change({ ...settings, slides: clamp(n, 1, 20) }); }} /><button className="carousel-icon" disabled={doc.slides === 20} onClick={() => change({ ...settings, slides: doc.slides + 1 })} aria-label="Add slide"><Plus size={15} /></button></div></div>
@@ -166,8 +167,7 @@ export default function CarouselEditor({ doc, history, selected, setSelected, ex
           <label className="carousel-select-label">Export format<select aria-label="Export format" value={exportFormat} onChange={e => setExportFormat(e.target.value as 'jpeg' | 'png')}><option value="jpeg">JPEG · smaller files</option><option value="png">PNG · lossless</option></select></label>
           <p className="carousel-muted text-xs">1080 px wide per slide. A ZIP of numbered images, each under 8 MB.</p>
         </InspectorSection>
-      </aside>
-    </div>
+      </div>, toolsHost)}
     {preview && <Preview doc={doc} images={images} onClose={() => setPreview(false)} />}
   </div>;
 }

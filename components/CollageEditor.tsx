@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import {
     RotateCcw, Repeat2,
     LayoutGrid, Sliders, Wand2, Palette, Crop,
     RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeftIcon, ArrowRightIcon,
-    Check, Hand, ChevronDown, ChevronUp, PanelRightClose, PanelRightOpen,
+    Check, Hand,
 } from 'lucide-react';
 import { CollageTemplate, SlotPosition } from '@/utils/templates';
 import {
@@ -30,6 +31,7 @@ import type { ComparisonLabels, ExportOptions } from '@/utils/collageGenerator';
 import { InspectorSection, LayerPicker, SliderRow, StyleInspector } from '@/components/editor/InspectorControls';
 
 interface CollageEditorProps {
+    toolsHost: HTMLDivElement | null;
     onBackgroundBusy: (busy: boolean) => void;
     photos: PhotoData[];
     templates: CollageTemplate[];
@@ -59,6 +61,7 @@ const PREVIEW_REFERENCE_WIDTH = 448;
 const BACKGROUND_SLOT: SlotPosition = { id: 'background', x: 0, y: 0, width: 100, height: 100 };
 
 export default function CollageEditor({
+    toolsHost,
     onBackgroundBusy,
     photos,
     templates,
@@ -82,7 +85,6 @@ export default function CollageEditor({
     onUpdateComparisonLabels,
 }: CollageEditorProps) {
     const [tab, setTab] = useState<Tab>('layouts');
-    const [toolsCollapsed, setToolsCollapsed] = useState(false);
     const [backgroundSelected, setBackgroundSelected] = useState(false);
     const [backgroundBusy, setBackgroundBusy] = useState(false);
     const [backgroundError, setBackgroundError] = useState<string | null>(null);
@@ -215,155 +217,132 @@ export default function CollageEditor({
                 </div>
             )}
 
-            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                <section className="flex min-h-0 flex-1 flex-col items-center justify-start overflow-auto bg-slate-100 p-4 sm:p-6 md:justify-center dark:bg-slate-950" aria-label="Collage preview">
-                    <div
-                        ref={previewRef}
-                        className="relative isolate w-full max-w-md shrink-0 overflow-hidden shadow-2xl shadow-black/20 ring-1 ring-black/10 dark:shadow-black/30 dark:ring-white/10"
-                        style={{
-                            aspectRatio,
-                            background: collageStyle.background,
-                            padding: collageStyle.padding * styleScale,
-                            borderRadius: collageStyle.outerCornerRadius * styleScale,
-                        }}
-                    >
-                        {background && <div inert={!backgroundSelected} className={`absolute inset-0 z-0 ${backgroundSelected ? '' : 'pointer-events-none'}`}>
-                            <EditableSlot slot={BACKGROUND_SLOT} slotNumber={0} photo={background.photo} edits={background.edits}
-                                isSelected={backgroundSelected} isSwapSource={false} swapArmed={false} comparisonLabel={null}
-                                slotBackground="transparent" cornerRadius={0} halfGap={0}
-                                onTap={() => setBackgroundSelected(true)} onLongPress={() => setBackgroundSelected(true)}
-                                onEditsChange={(_id, updates) => updateBackground(updates)} />
-                        </div>}
-                        <div inert={backgroundSelected && !!background} className={`relative z-10 h-full w-full ${backgroundSelected && background ? 'pointer-events-none' : ''}`}>
-                            {selectedTemplate.slots.map((slot, slotIndex) => {
-                                const photoIndex = photoAssignments.get(slot.id);
-                                const photo = photoIndex !== undefined ? photos[photoIndex] : null;
-                                const isSelected = selectedSlot === slot.id && !swapSource && !backgroundSelected;
-                                const edits = slotEdits.get(slot.id) ?? DEFAULT_EDITS;
+            <section className="collage-workbench" aria-label="Collage preview">
+                <div
+                    ref={previewRef}
+                    className="collage-artboard relative isolate shrink-0 overflow-hidden shadow-2xl shadow-black/20 ring-1 ring-black/10 dark:shadow-black/30 dark:ring-white/10"
+                    style={{
+                        aspectRatio,
+                        width: `min(100%, max(64px, calc((100cqh - 3rem) * ${aspectRatio})), 1040px)`,
+                        background: collageStyle.background,
+                        padding: collageStyle.padding * styleScale,
+                        borderRadius: collageStyle.outerCornerRadius * styleScale,
+                    }}
+                >
+                    {background && <div inert={!backgroundSelected} className={`absolute inset-0 z-0 ${backgroundSelected ? '' : 'pointer-events-none'}`}>
+                        <EditableSlot slot={BACKGROUND_SLOT} slotNumber={0} photo={background.photo} edits={background.edits}
+                            isSelected={backgroundSelected} isSwapSource={false} swapArmed={false} comparisonLabel={null}
+                            slotBackground="transparent" cornerRadius={0} halfGap={0}
+                            onTap={() => setBackgroundSelected(true)} onLongPress={() => setBackgroundSelected(true)}
+                            onEditsChange={(_id, updates) => updateBackground(updates)} />
+                    </div>}
+                    <div inert={backgroundSelected && !!background} className={`relative z-10 h-full w-full ${backgroundSelected && background ? 'pointer-events-none' : ''}`}>
+                        {selectedTemplate.slots.map((slot, slotIndex) => {
+                            const photoIndex = photoAssignments.get(slot.id);
+                            const photo = photoIndex !== undefined ? photos[photoIndex] : null;
+                            const isSelected = selectedSlot === slot.id && !swapSource && !backgroundSelected;
+                            const edits = slotEdits.get(slot.id) ?? DEFAULT_EDITS;
 
-                                return (
-                                    <EditableSlot
-                                        key={slot.id}
-                                        slot={slot}
-                                        slotNumber={slotIndex + 1}
-                                        photo={photo}
-                                        edits={edits}
-                                        isSelected={isSelected}
-                                        isSwapSource={swapSource === slot.id}
-                                        swapArmed={!!swapSource && swapSource !== slot.id}
-                                        comparisonLabel={comparisonLabels.enabled && slotIndex < 2
-                                            ? (slotIndex === 0 ? comparisonLabels.left : comparisonLabels.right)
-                                            : null}
-                                        slotBackground={background ? 'transparent' : collageStyle.background}
-                                        cornerRadius={collageStyle.cornerRadius * styleScale}
-                                        halfGap={(collageStyle.gap * styleScale) / 2}
-                                        onTap={handleTap}
-                                        onLongPress={handleLongPress}
-                                        onEditsChange={handleEditsChange}
-                                    />
-                                );
-                            })}
-                        </div>
+                            return (
+                                <EditableSlot
+                                    key={slot.id}
+                                    slot={slot}
+                                    slotNumber={slotIndex + 1}
+                                    photo={photo}
+                                    edits={edits}
+                                    isSelected={isSelected}
+                                    isSwapSource={swapSource === slot.id}
+                                    swapArmed={!!swapSource && swapSource !== slot.id}
+                                    comparisonLabel={comparisonLabels.enabled && slotIndex < 2
+                                        ? (slotIndex === 0 ? comparisonLabels.left : comparisonLabels.right)
+                                        : null}
+                                    slotBackground={background ? 'transparent' : collageStyle.background}
+                                    cornerRadius={collageStyle.cornerRadius * styleScale}
+                                    halfGap={(collageStyle.gap * styleScale) / 2}
+                                    onTap={handleTap}
+                                    onLongPress={handleLongPress}
+                                    onEditsChange={handleEditsChange}
+                                />
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <p className="mt-3 flex items-center gap-1.5 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    <Hand className="h-3.5 w-3.5 shrink-0" />
+                    {backgroundSelected && background ? <span>Background selected · Drag to move · Pinch or scroll to zoom</span> : <>
+                        <span className="md:hidden">Tap to select · Drag to move · Pinch to zoom · Hold to swap</span>
+                        <span className="hidden md:inline">Click to select · Drag to move · Scroll or pinch to zoom · Right-click to swap</span>
+                    </>}
+                </p>
+            </section>
+
+            {toolsHost && createPortal(
+                <div className="collage-tools">
+                    <input ref={backgroundInputRef} type="file" accept="image/*" aria-label="Background image file" className="hidden" onChange={(event) => { void importBackground(event.target.files?.[0]); event.target.value = ''; }} />
+                    <div className="inspector-tabs" role="tablist" aria-label="Editing tools" onKeyDown={handleTabKeyDown}>
+                        <TabButton tabId="layouts" active={tab === 'layouts'} onClick={() => handleTabChange('layouts')} icon={<LayoutGrid className="h-5 w-5" />} label="Layouts" />
+                        <TabButton tabId="adjust" active={tab === 'adjust'} onClick={() => handleTabChange('adjust')} icon={<Sliders className="h-5 w-5" />} label="Adjust" />
+                        <TabButton tabId="filters" active={tab === 'filters'} onClick={() => handleTabChange('filters')} icon={<Wand2 className="h-5 w-5" />} label="Filters" />
+                        <TabButton tabId="format" active={tab === 'format'} onClick={() => handleTabChange('format')} icon={<Crop className="h-5 w-5" />} label="Format" />
+                        <TabButton tabId="style" active={tab === 'style'} onClick={() => handleTabChange('style')} icon={<Palette className="h-5 w-5" />} label="Style" />
                     </div>
 
-                    <p className="mt-3 flex items-center gap-1.5 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
-                        <Hand className="h-3.5 w-3.5 shrink-0" />
-                        {backgroundSelected && background ? <span>Background selected · Drag to move · Pinch or scroll to zoom</span> : <>
-                            <span className="md:hidden">Tap to select · Drag to move · Pinch to zoom · Hold to swap</span>
-                            <span className="hidden md:inline">Click to select · Drag to move · Scroll or pinch to zoom · Right-click to swap</span>
+                    <div key={tab} id="editor-tool-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="min-h-0 overflow-y-auto md:flex-1">
+                        {(tab === 'adjust' || tab === 'filters') && <>
+                            <LayerPicker active={backgroundSelected && background ? 'background' : selectedSlot}
+                                layers={[
+                                    ...selectedTemplate.slots.map((slot, index) => ({ id: slot.id, label: `Photo ${index + 1}`, photo: photos[photoAssignments.get(slot.id) ?? -1] ?? null })),
+                                    ...(background ? [{ id: 'background', label: 'Background', photo: background.photo }] : []),
+                                ]}
+                                onSelect={(id) => { setSwapSource(null); setBackgroundSelected(id === 'background'); if (id !== 'background') onSlotClick(id); }} />
+                            {backgroundSelected && background && <div className="inspector-hint flex items-center justify-between gap-2">
+                                <span>Editing background</span>
+                                <button type="button" className="inspector-text-button shrink-0" onClick={() => setBackgroundSelected(false)}>Done</button>
+                            </div>}
+                            {backgroundError && <p role="alert" className="inspector-hint text-red-500">{backgroundError}</p>}
                         </>}
-                    </p>
-                </section>
-
-                <aside className={`editor-inspector flex shrink-0 flex-col pb-[env(safe-area-inset-bottom)] transition-[width] duration-200 md:pb-0 ${toolsCollapsed ? 'md:w-14' : 'md:w-[23rem]'}`} aria-label="Editing tools">
-                    <button
-                        type="button"
-                        onClick={() => { if (!toolsCollapsed) setBackgroundSelected(false); setToolsCollapsed((collapsed) => !collapsed); }}
-                        className={`flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:text-white dark:hover:bg-white/5 ${toolsCollapsed ? 'md:justify-center md:px-0' : ''}`}
-                        aria-expanded={!toolsCollapsed}
-                        aria-controls="editor-tools-content"
-                        aria-label={`Editing tools: ${toolsCollapsed ? 'Show' : 'Hide'}`}
-                    >
-                        <span className={`items-center gap-2 ${toolsCollapsed ? 'flex md:hidden' : 'flex'}`}>
-                            <Sliders className="h-4 w-4 text-blue-400" />
-                            Inspector
-                        </span>
-                        <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                            <span className={toolsCollapsed ? 'md:hidden' : ''}>{toolsCollapsed ? 'Show' : 'Hide'}</span>
-                            {toolsCollapsed
-                                ? <ChevronUp className="h-4 w-4 md:hidden" aria-hidden="true" />
-                                : <ChevronDown className="h-4 w-4 md:hidden" aria-hidden="true" />}
-                            {toolsCollapsed
-                                ? <PanelRightOpen className="hidden h-4 w-4 md:block" aria-hidden="true" />
-                                : <PanelRightClose className="hidden h-4 w-4 md:block" aria-hidden="true" />}
-                        </span>
-                    </button>
-
-                    <div id="editor-tools-content" className={`${toolsCollapsed ? 'hidden' : 'flex'} max-h-[42dvh] min-h-0 flex-col md:max-h-none md:flex-1`}>
-                        <input ref={backgroundInputRef} type="file" accept="image/*" aria-label="Background image file" className="hidden" onChange={(event) => { void importBackground(event.target.files?.[0]); event.target.value = ''; }} />
-                        <div className="inspector-tabs" role="tablist" aria-label="Editing tools" onKeyDown={handleTabKeyDown}>
-                            <TabButton tabId="layouts" active={tab === 'layouts'} onClick={() => handleTabChange('layouts')} icon={<LayoutGrid className="h-5 w-5" />} label="Layouts" />
-                            <TabButton tabId="adjust" active={tab === 'adjust'} onClick={() => handleTabChange('adjust')} icon={<Sliders className="h-5 w-5" />} label="Adjust" />
-                            <TabButton tabId="filters" active={tab === 'filters'} onClick={() => handleTabChange('filters')} icon={<Wand2 className="h-5 w-5" />} label="Filters" />
-                            <TabButton tabId="format" active={tab === 'format'} onClick={() => handleTabChange('format')} icon={<Crop className="h-5 w-5" />} label="Format" />
-                            <TabButton tabId="style" active={tab === 'style'} onClick={() => handleTabChange('style')} icon={<Palette className="h-5 w-5" />} label="Style" />
-                        </div>
-
-                        <div key={tab} id="editor-tool-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="min-h-0 overflow-y-auto md:flex-1">
-                            {(tab === 'adjust' || tab === 'filters') && <>
-                                <LayerPicker active={backgroundSelected && background ? 'background' : selectedSlot}
-                                    layers={[
-                                        ...selectedTemplate.slots.map((slot, index) => ({ id: slot.id, label: `Photo ${index + 1}`, photo: photos[photoAssignments.get(slot.id) ?? -1] ?? null })),
-                                        ...(background ? [{ id: 'background', label: 'Background', photo: background.photo }] : []),
-                                    ]}
-                                    onSelect={(id) => { setSwapSource(null); setBackgroundSelected(id === 'background'); if (id !== 'background') onSlotClick(id); }} />
-                                {backgroundSelected && background && <div className="inspector-hint flex items-center justify-between gap-2">
-                                    <span>Editing background</span>
-                                    <button type="button" className="inspector-text-button shrink-0" onClick={() => setBackgroundSelected(false)}>Done</button>
-                                </div>}
-                                {backgroundError && <p role="alert" className="inspector-hint text-red-500">{backgroundError}</p>}
-                            </>}
-                            {tab === 'layouts' && (
-                                <LayoutsTab templates={availableTemplates} selectedTemplate={selectedTemplate} onTemplateSelect={handleTemplateSelect} />
-                            )}
-                            {tab === 'adjust' && (
-                                <AdjustTab
-                                    selectedSlot={backgroundSelected && background ? 'background' : selectedSlot}
-                                    edits={activeEdits}
-                                    onUpdate={(updates) => backgroundSelected ? updateBackground(updates) : selectedSlot && onUpdateSlotEdits(selectedSlot, updates)}
-                                    onReset={() => backgroundSelected ? updateBackground(DEFAULT_EDITS) : selectedSlot && onResetSlotEdits(selectedSlot)}
-                                    backgroundSelected={backgroundSelected}
-                                    onArmSwap={armSwapFromButton}
-                                    onApplyFitAll={(fitMode) => onApplyEditToAll({ fitMode, scale: 1, offsetX: 0, offsetY: 0 })}
-                                />
-                            )}
-                            {tab === 'filters' && (
-                                <FiltersTab
-                                    selectedSlot={backgroundSelected && background ? 'background' : selectedSlot}
-                                    selectedPhoto={backgroundSelected && background ? background.photo : selectedSlot ? photos[photoAssignments.get(selectedSlot) ?? -1] ?? null : null}
-                                    currentFilter={activeEdits.filter}
-                                    onPick={(filter) => backgroundSelected ? updateBackground({ filter }) : selectedSlot && onUpdateSlotEdits(selectedSlot, { filter })}
-                                    onApplyAll={backgroundSelected ? undefined : (filter) => onApplyEditToAll({ filter })}
-                                />
-                            )}
-                            {tab === 'format' && (
-                                <FormatTab
-                                    activeRatio={outputAspectRatio}
-                                    onSelect={onSetAspectRatio}
-                                    exportOptions={exportOptions}
-                                    onUpdateExportOptions={onUpdateExportOptions}
-                                    comparisonLabels={comparisonLabels}
-                                    onUpdateComparisonLabels={onUpdateComparisonLabels}
-                                />
-                            )}
-                            {tab === 'style' && <StyleInspector style={collageStyle} onUpdate={onUpdateStyle} busy={backgroundBusy} error={backgroundError}
-                                onUpload={() => backgroundInputRef.current?.click()}
-                                onEditBackground={() => { setBackgroundSelected(true); setSwapSource(null); setTab('adjust'); }}
-                                onRemoveBackground={() => { onUpdateStyle({ backgroundImage: undefined }); setBackgroundSelected(false); }} />}
-                        </div>
+                        {tab === 'layouts' && (
+                            <LayoutsTab templates={availableTemplates} selectedTemplate={selectedTemplate} onTemplateSelect={handleTemplateSelect} />
+                        )}
+                        {tab === 'adjust' && (
+                            <AdjustTab
+                                selectedSlot={backgroundSelected && background ? 'background' : selectedSlot}
+                                edits={activeEdits}
+                                onUpdate={(updates) => backgroundSelected ? updateBackground(updates) : selectedSlot && onUpdateSlotEdits(selectedSlot, updates)}
+                                onReset={() => backgroundSelected ? updateBackground(DEFAULT_EDITS) : selectedSlot && onResetSlotEdits(selectedSlot)}
+                                backgroundSelected={backgroundSelected}
+                                onArmSwap={armSwapFromButton}
+                                onApplyFitAll={(fitMode) => onApplyEditToAll({ fitMode, scale: 1, offsetX: 0, offsetY: 0 })}
+                            />
+                        )}
+                        {tab === 'filters' && (
+                            <FiltersTab
+                                selectedSlot={backgroundSelected && background ? 'background' : selectedSlot}
+                                selectedPhoto={backgroundSelected && background ? background.photo : selectedSlot ? photos[photoAssignments.get(selectedSlot) ?? -1] ?? null : null}
+                                currentFilter={activeEdits.filter}
+                                onPick={(filter) => backgroundSelected ? updateBackground({ filter }) : selectedSlot && onUpdateSlotEdits(selectedSlot, { filter })}
+                                onApplyAll={backgroundSelected ? undefined : (filter) => onApplyEditToAll({ filter })}
+                            />
+                        )}
+                        {tab === 'format' && (
+                            <FormatTab
+                                activeRatio={outputAspectRatio}
+                                onSelect={onSetAspectRatio}
+                                exportOptions={exportOptions}
+                                onUpdateExportOptions={onUpdateExportOptions}
+                                comparisonLabels={comparisonLabels}
+                                onUpdateComparisonLabels={onUpdateComparisonLabels}
+                            />
+                        )}
+                        {tab === 'style' && <StyleInspector style={collageStyle} onUpdate={onUpdateStyle} busy={backgroundBusy} error={backgroundError}
+                            onUpload={() => backgroundInputRef.current?.click()}
+                            onEditBackground={() => { setBackgroundSelected(true); setSwapSource(null); setTab('adjust'); }}
+                            onRemoveBackground={() => { onUpdateStyle({ backgroundImage: undefined }); setBackgroundSelected(false); }} />}
                     </div>
-                </aside>
-            </div>
+                </div>,
+                toolsHost,
+            )}
         </div>
     );
 }
