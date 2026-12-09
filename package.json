@@ -12,7 +12,7 @@
     "build": "pnpm run prepare:compression-worker && next build --webpack && pnpm run verify:pwa",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx scripts/photo-edits.test.mjs && tsx scripts/product-features.test.mjs && tsx scripts/local-draft.test.mjs",
+    "test": "tsx scripts/photo-edits.test.mjs && tsx scripts/product-features.test.mjs && tsx scripts/local-draft.test.mjs && tsx scripts/carousel.test.mjs",
     "prepare:compression-worker": "node scripts/prepare-compression-worker.mjs",
     "verify:pwa": "node scripts/verify-pwa.mjs"
   },

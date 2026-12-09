@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Images, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
+import { ArrowRight, Images, PanelsTopLeft, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
 import type { WorkflowConfig } from '@/utils/workflows';
 import { APP_NAME } from '@/utils/brand';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -92,6 +92,12 @@ export default function HomePage({ onSelectPhotos, workflow, draftControls, onRe
                         </div>
                     </div>
                 </section>
+
+                <Link href="/carousel" className="home-carousel-link group">
+                    <span className="home-carousel-icon"><PanelsTopLeft size={22} /></span>
+                    <span className="flex-1"><span className="block text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-300">New · Seamless carousels</span><span className="mt-1 block text-lg font-semibold tracking-tight">One story. Every swipe.</span><span className="mt-1 block text-sm text-slate-500 dark:text-slate-400">Arrange photos across slides, preview the swipe & export them in order.</span></span>
+                    <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
+                </Link>
 
                 <div className="grid gap-3 border-t border-slate-200/80 pt-5 sm:grid-cols-3 dark:border-slate-800">
                     {benefits.map(({ icon: Icon, label, detail }) => (

@@ -88,6 +88,35 @@ on desktop so the canvas and controls remain visible together.
 
 ## Key Features
 
+### Seamless panorama carousels
+
+`app/carousel/page.tsx` and `components/CarouselApp.tsx` provide an independent carousel workflow,
+linked from the home screen. Photos are arranged on a continuous panorama, then sliced into
+1–20 slides in portrait (1080×1350), square (1080×1080), story (1080×1920), or landscape
+(1080×566) format. Flow, contact-sheet and hero layouts use normalized geometry across the whole
+panorama; frames can span cut lines. Reordering, shuffle, frame movement, crop/zoom/rotation,
+filters, brightness, spacing and background color all run locally. Layout changes reset crops.
+
+`utils/carousel.ts` uses the existing photo-edit geometry/filter functions and one shared renderer
+for editor canvases, swipe preview and export. It renders each slice separately with an identical
+global transform translated by the slide offset. This avoids a potentially enormous full-width
+export canvas while preserving continuity across every seam. Preview canvases are 540px wide;
+exports are 1080px wide. `utils/zip.ts` packages already-compressed image bytes in a ZIP STORE
+archive with CRC checks and an ordered central directory. Export happens sequentially, with
+progress feedback, JPEG quality fallback and an explicit 8MB-per-slide limit.
+
+`hooks/useCarouselDraft.ts` and `utils/carouselDraft.ts` use the separate
+`photo-collage-carousel` IndexedDB database. Image blobs are written only when newly added;
+metadata and asset changes commit in one transaction. Restoration must commit before writes are
+enabled, schema validation fails without touching saved content, and revision checks prevent a
+stale window from overwriting a newer draft. The existing collage database is not modified.
+
+The interaction reference was [Seamless](https://seamlessgram.vercel.app/), tested through photo
+import, auto-layout, swipe preview, reload/restore and ZIP download. Its downloaded two-slide
+portrait archive contained numbered 1080×1350 JPEGs. This implementation adopts the continuous
+canvas and ordered-export workflow with original layouts/UI; it does not copy the reference's
+216-design library, fonts, stickers or source assets.
+
 ### 1. Image Compression
 - Uses `browser-image-compression` library
 - Settings: `maxSizeMB: 1.5`, `maxWidthOrHeight: 1920`, `useWebWorker: true`

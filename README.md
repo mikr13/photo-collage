@@ -22,6 +22,7 @@ Photo Collage is a [Next.js](https://nextjs.org) PWA for turning 2–9 photos in
 
 ## Features
 
+- **Seamless carousels** — arrange up to 20 photos across 1–20 slides at `/carousel`, with panorama/contact-sheet/hero layouts, four formats, per-photo cropping and filters, undo/redo, swipe preview, and numbered JPEG/PNG ZIP exports. Carousel drafts autosave separately from regular collages.
 - **Layouts** — many templates for 2 through 9 photos, in `clean`, `polaroid`, `rounded`, and `artistic` styles.
 - **Per-photo editing** — pan, zoom, and rotate each slot; adjust brightness, contrast, saturation, and blur.
 - **Touch gestures** — drag to pan, pinch to zoom, long-press to arm a photo swap.
